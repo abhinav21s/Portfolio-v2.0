@@ -262,6 +262,105 @@ export const projects: Project[] = [
     category: "Systems Programming",
     status: "In Development",
   },
+  {
+    id: "proj-007",
+    title: "Revyn",
+    tagline: "Bounded AI Payment Recovery Agent",
+    description:
+      "A full stack payment recovery agent built for the Razorpay AI Buildathon 2026 and tested in Razorpay Test Mode. Covers detection, diagnosis, policy decision, execution, and audit, with a deterministic policy engine that keeps the AI away from any authority over money actions.",
+    features: [
+      "Failed payment detection through Razorpay webhooks",
+      "Schema-validated root-cause diagnosis using Groq (Llama 3.3 70B)",
+      "Deterministic TypeScript policy engine for retries and customer messaging",
+      "Immutable audit ledger for every decision and action",
+      "Global kill switch to halt all automated actions",
+      "Row level security on Supabase for data protection",
+      "Simulation mode to compare recovery strategies against a baseline",
+    ],
+    techStack: [
+      "Next.js",
+      "TypeScript",
+      "Supabase",
+      "PostgreSQL",
+      "Razorpay SDK",
+      "Groq",
+    ],
+    challenges:
+      "Using an LLM for diagnosis without letting it control money, designing a policy engine that stays predictable and auditable, handling webhook events reliably, and proving the agent beats a simple retry strategy.",
+    results:
+      "In simulation, the agent recovered about 35% of failed revenue compared to about 22% for a retry-once baseline, with zero policy violations.",
+    links: {
+      github: "https://github.com/abhinav21s/Revyn",
+      demo: "https://revyn-web.vercel.app/",
+    },
+    category: "AI & Fintech",
+    status: "Completed",
+  },
+  {
+    id: "proj-008",
+    title: "WebhookRelay",
+    tagline: "Reliable Webhook Delivery Service",
+    description:
+      "A webhook delivery service written in Go that accepts events without blocking and delivers them reliably to customer endpoints. Uses a worker pool, retries with exponential backoff, signed payloads, and a dead letter queue, with a React dashboard for monitoring deliveries.",
+    features: [
+      "10-worker goroutine pool with a 1000-slot buffered queue",
+      "Non-blocking event ingestion with graceful shutdown",
+      "Exponential backoff retries from 1s up to a 30s cap",
+      "Retries for 5xx, 429 and timeouts, fail fast on 4xx",
+      "HMAC-SHA256 signed payloads for verification",
+      "Per-attempt delivery logs with latency",
+      "Dead letter queue with one-click replay",
+      "React monitoring dashboard",
+    ],
+    techStack: [
+      "Go",
+      "Chi",
+      "PostgreSQL",
+      "React",
+      "TypeScript",
+      "TanStack Query",
+    ],
+    challenges:
+      "Accepting events without blocking the API, deciding which failures deserve a retry, shutting down workers without losing in-flight deliveries, and keeping every attempt visible for debugging.",
+    results:
+      "Delivered a working webhook pipeline with automatic retries, signed payloads, full delivery history, and a dashboard to inspect and replay failed events.",
+    links: { github: "https://github.com/abhinav21s/WebhookRelay" },
+    category: "Backend & Infrastructure",
+    status: "Completed",
+  },
+  {
+    id: "proj-009",
+    title: "EventTrace",
+    tagline: "Cross-Platform Interaction Logging Desktop App",
+    description:
+      "A desktop application built with Rust, Tauri and React that records global keyboard and mouse activity and stores it as timestamped CSV datasets. Useful for HCI research, behavioral analytics, and ML dataset preparation.",
+    features: [
+      "Global keyboard and mouse event capture",
+      "Timestamped CSV dataset output",
+      "Session start, stop and control",
+      "Low-overhead system tray mode",
+      "Concurrent Rust backend for event handling",
+      "React and TypeScript interface built with Vite",
+      "Cross-platform desktop support",
+    ],
+    techStack: [
+      "Rust",
+      "Tauri",
+      "React",
+      "TypeScript",
+      "Vite",
+      "rdev",
+      "chrono",
+      "serde",
+    ],
+    challenges:
+      "Capturing global input events across platforms, keeping overhead low while running in the background, and writing clean timestamped data without blocking the interface.",
+    results:
+      "Built a working desktop logger that produces structured CSV datasets from real interaction sessions, with session control and a lightweight tray mode.",
+    links: { github: "https://github.com/abhinav21s/EventTrace" },
+    category: "Systems Programming",
+    status: "Completed",
+  },
 ];
 
 export const skillGroups: SkillGroup[] = [
