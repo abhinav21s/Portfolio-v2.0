@@ -9,7 +9,8 @@ import {
   Power,
   Wifi,
 } from "lucide-react";
-import { clock, useOS, chime } from "./model";
+import { motion, useIsPresent, useReducedMotion } from "framer-motion";
+import { clock, useOS, chime, type Phase } from "./model";
 import { profile } from "../data/portfolio";
 export function Brand() {
   return (
@@ -34,21 +35,21 @@ const stages = [
   "Loading user profile",
   "Starting desktop environment",
 ];
-export function Startup({ now, enter }: { now: Date; enter: () => void }) {
-  const { phase, power, prefs } = useOS();
+export function Startup({
+  now,
+  enter,
+  phase,
+}: {
+  now: Date;
+  enter: () => void;
+  phase: Phase;
+}) {
+  const { power, prefs } = useOS();
   const [step, setStep] = useState(0);
   const swipe = useRef(0);
-  const [unlocking, setUnlocking] = useState(false);
-  function unlock() {
-    if (prefs.reduced || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      enter();
-    else setUnlocking(true);
-  }
-  useEffect(() => {
-    if (!unlocking) return;
-    const timer = window.setTimeout(enter, 210);
-    return () => window.clearTimeout(timer);
-  }, [unlocking, enter]);
+  const present = useIsPresent();
+  const systemReduced = useReducedMotion();
+  const animateUnlock = phase === "lock" && !prefs.reduced && !systemReduced;
   useEffect(() => {
     if (phase === "shutdown") {
       const timer = setTimeout(() => power("power"), 400);
@@ -70,27 +71,39 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
+        present &&
         !e.repeat &&
         e.key === "Enter" &&
         !(e.target instanceof HTMLButtonElement)
       ) {
         if (phase === "power") start();
-        if (phase === "lock") unlock();
+        if (phase === "lock") enter();
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [phase, enter, prefs.reduced]);
+  }, [phase, enter, present]);
   return (
-    <main
-      className={"startup" + (unlocking ? " unlocking" : "")}
+    <motion.main
+      initial={false}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{
+        duration: animateUnlock ? 0.48 : 0,
+        ease: [0.32, 0, 0.2, 1],
+      }}
+      aria-hidden={!present || undefined}
+      ref={(node) => {
+        if (node) node.inert = !present;
+      }}
+      className={"startup" + (present ? "" : " leaving")}
       onTouchStart={(e) => (swipe.current = e.touches[0].clientY)}
       onTouchEnd={(e) => {
         if (
           phase === "lock" &&
           swipe.current - e.changedTouches[0].clientY > 55
         )
-          unlock();
+          enter();
       }}
     >
       <Terrain />
@@ -144,7 +157,7 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
                 day: "numeric",
               })}
             </p>
-            <button className="guest" onClick={unlock} disabled={unlocking}>
+            <button className="guest" onClick={enter}>
               <Fingerprint size={34} /> Guest{" "}
               <small>Click or press Enter to unlock</small>
             </button>
@@ -192,6 +205,6 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
           <em>/</em> {clock(now, prefs.hour12)}
         </span>
       </footer>
-    </main>
+    </motion.main>
   );
 }

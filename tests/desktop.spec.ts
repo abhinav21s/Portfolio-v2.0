@@ -106,6 +106,17 @@ test("terminal filesystem, launcher search and all portfolio routes", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/terminal");
   const input = page.getByRole("textbox", { name: "Terminal command" });
+  await input.fill("help");
+  await page.getByRole("button", { name: "Run command" }).click();
+  const output = page.locator(".shell [role=status]");
+  await expect(output).toContainText("DESCRIPTION");
+  const guide = (await output.textContent())!;
+  expect(
+    guide
+      .split("\n")
+      .some((row) => row.startsWith("help") && row.includes("Show this guide")),
+  ).toBe(true);
+  await expect(input).toBeFocused();
   await input.fill("cd projects");
   await input.press("Enter");
   await input.fill("ls");
@@ -122,10 +133,19 @@ test("terminal filesystem, launcher search and all portfolio routes", async ({
   await page.getByText(experience[0].company, { exact: false }).first().click();
   await expect(page.getByText(experience[0].achievements[0])).toBeVisible();
   await page.goto("/skills");
+  await page.getByRole("region",{name:"Package Manager",exact:true}).screenshot({path:test.info().outputPath("packages.png")});
   await page.getByRole("textbox", { name: "Search packages" }).fill("React");
   await expect(
-    page.locator("summary").filter({ hasText: "React" }),
+    page.locator(".package-row strong").filter({ hasText: /^React$/ }),
   ).toBeVisible();
+  const reactPackage = page
+    .locator(".package-row")
+    .filter({ has: page.getByText("React", { exact: true }) });
+  await expect(
+    reactPackage.getByText("Component-based application interfaces."),
+  ).toBeVisible();
+  await reactPackage.locator("summary").click();
+  await expect(reactPackage.getByRole("button").first()).toBeVisible();
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: profile.name })).toBeVisible();
   expect(errors).toEqual([]);
@@ -299,5 +319,51 @@ test("category menus support keyboard selection and resetting the filter", async
     await menu.click();
     await page.getByRole("option", { name: "All categories" }).click();
     await expect(menu).toHaveText("All categories");
+  }
+});
+test("terminal help uses the available width", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/terminal");
+    const input = page.getByRole("textbox", { name: "Terminal command" });
+    await input.fill("help");
+    await input.press("Enter");
+    const header = (
+      await page.locator(".shell [role=status]").innerText()
+    ).split("\n")[0];
+    expect(header.match(/DESCRIPTION/g)?.length).toBe(width === 390 ? 1 : 2);
+    await expect(
+      page.getByRole("button", { name: "Run command" }),
+    ).toBeDisabled();
+    await page.getByRole("region",{name:"Terminal",exact:true}).screenshot({path:test.info().outputPath("terminal-"+width+".png")});
+    await input.press("ArrowUp");
+    await expect(input).toHaveValue("help");
+    await page.getByRole("button", { name: "Clear terminal output" }).click();
+    await page.locator(".shell-history summary").click();
+    await page
+      .locator(".shell-history-menu")
+      .getByRole("button", { name: "help", exact: true })
+      .click();
+    await expect(input).toHaveValue("help");
+    await expect(input).toBeFocused();
+  }
+});
+
+test("lock fades over the mounted desktop and honors reduced motion", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem(
+      "sys.session",
+      JSON.stringify({ phase: "lock", windows: [], history: [], cwd: "/" }),
+    ),
+  );
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/");
+    await page.getByRole("button", { name: /Guest.*unlock/i }).click();
+    await expect(page.locator(".desktop")).toBeVisible();
+    await expect(page.locator(".startup")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Calendar" })).toBeVisible();
   }
 });
