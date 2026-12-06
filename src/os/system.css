@@ -757,28 +757,69 @@ dialog textarea {
   margin-bottom: 12px;
 }
 .project-detail {
+  height: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
 }
-.preview {
-  align-self: start;
+.project-detail.details-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+.project-info {
   min-width: 0;
+  overflow: auto;
 }
-.preview iframe {
-  width: 100%;
-  height: 300px;
-  background: #fff;
-  border-radius: 6px;
+.project-detail .preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
 }
-.preview.expanded {
-  grid-column: 1/-1;
+.preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
 }
-.preview small,
-.preview > a {
-  display: block;
-  margin: 10px 0;
+.preview-controls > a {
+  margin-left: auto;
+  font-size: 0.85em;
+}
+.preview .address {
+  padding: 6px 14px;
+  color: var(--muted);
   overflow-wrap: anywhere;
+  font-size: 0.78em;
+}
+.preview-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+  padding: 16px;
+}
+.preview-content:has(iframe) {
+  padding: 0;
+}
+.preview-content:has(iframe) > [role="status"] {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  padding: 4px 8px;
+  background: var(--surface);
+}
+.preview-content iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
 }
 .switches button,
 .action,
@@ -1115,8 +1156,16 @@ dialog label {
   .toast {
     bottom: 12px;
   }
-  .preview.expanded {
-    grid-column: auto;
+  .project-detail {
+    height: auto;
+  }
+  .project-info {
+    overflow: visible;
+  }
+  .project-detail .preview {
+    height: 75svh;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
   .sysbar .tray button {
     padding: 4px;
@@ -1156,4 +1205,90 @@ dialog label {
 
 .intro.power {
   animation: none;
+}
+
+.desktop.fullscreen > .sysbar,
+.desktop.fullscreen > .dock,
+.desktop.fullscreen > .toast {
+  display: none;
+}
+.desktop.fullscreen .shortcuts,
+.desktop.fullscreen .welcome,
+.desktop.fullscreen .window:not(.active) {
+  visibility: hidden;
+}
+.desktop.fullscreen > .workspace {
+  inset: 0;
+}
+.desktop.fullscreen .window.max {
+  inset: 0 !important;
+  height: 100%;
+  border: 0;
+}
+@media (max-width: 680px) {
+  .desktop:has(.window.active) > .sysbar {
+    display: none;
+  }
+  .desktop:has(.window.active) > .workspace {
+    inset: 0;
+  }
+  .desktop .window {
+    inset: 0 !important;
+    height: 100%;
+  }
+}
+.bootlog > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  animation: check-in 160ms ease-out both;
+}
+.boot-check {
+  color: #a9ca8f;
+  animation: check-in 150ms ease-out both;
+}
+.boot-spinner {
+  color: #ffac77;
+  animation: spin-check 650ms linear infinite;
+}
+.unlocking .intro {
+  animation: unlock-out 210ms ease-in both;
+}
+.desktop > .workspace {
+  animation: workspace-in 280ms ease-out both;
+}
+.desktop > .dock,
+.desktop > .sysbar {
+  animation: appear 300ms ease-out both;
+}
+@keyframes check-in {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes spin-check {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes unlock-out {
+  to {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
 }

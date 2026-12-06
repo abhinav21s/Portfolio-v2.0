@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BatteryFull,
+  Check,
+  LoaderCircle,
   CornerDownLeft,
   Fingerprint,
   Power,
@@ -36,6 +38,17 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
   const { phase, power, prefs } = useOS();
   const [step, setStep] = useState(0);
   const swipe = useRef(0);
+  const [unlocking, setUnlocking] = useState(false);
+  function unlock() {
+    if (prefs.reduced || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      enter();
+    else setUnlocking(true);
+  }
+  useEffect(() => {
+    if (!unlocking) return;
+    const timer = window.setTimeout(enter, 210);
+    return () => window.clearTimeout(timer);
+  }, [unlocking, enter]);
   useEffect(() => {
     if (phase === "shutdown") {
       const timer = setTimeout(() => power("power"), 400);
@@ -54,26 +67,30 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
     chime();
     power("boot");
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+      if (
+        !e.repeat &&
+        e.key === "Enter" &&
+        !(e.target instanceof HTMLButtonElement)
+      ) {
         if (phase === "power") start();
-        if (phase === "lock") enter();
+        if (phase === "lock") unlock();
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [phase, enter]);
+  }, [phase, enter, prefs.reduced]);
   return (
     <main
-      className="startup"
+      className={"startup" + (unlocking ? " unlocking" : "")}
       onTouchStart={(e) => (swipe.current = e.touches[0].clientY)}
       onTouchEnd={(e) => {
         if (
           phase === "lock" &&
           swipe.current - e.changedTouches[0].clientY > 55
         )
-          enter();
+          unlock();
       }}
     >
       <Terrain />
@@ -127,7 +144,7 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
                 day: "numeric",
               })}
             </p>
-            <button className="guest" onClick={enter}>
+            <button className="guest" onClick={unlock} disabled={unlocking}>
               <Fingerprint size={34} /> Guest{" "}
               <small>Click or press Enter to unlock</small>
             </button>
@@ -136,9 +153,14 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
           <>
             <Brand />
             <div className="bootlog" role="status">
-              {stages.slice(0, step + 1).map((s) => (
+              {stages.slice(0, step + 1).map((s, index) => (
                 <div key={s}>
-                  <b>✓</b> {s}
+                  {index < step ? (
+                    <Check className="boot-check" size={15} />
+                  ) : (
+                    <LoaderCircle className="boot-spinner" size={15} />
+                  )}{" "}
+                  {s}
                 </div>
               ))}
             </div>

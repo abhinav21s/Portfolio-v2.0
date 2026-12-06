@@ -28,7 +28,7 @@ import {
   Wifi,
   X,
 } from "lucide-react";
-import { contacts, profile } from "../data/portfolio";
+import { contacts, profile, projects } from "../data/portfolio";
 import {
   apps,
   chime,
@@ -296,7 +296,8 @@ export default function Desktop() {
     }
   });
   const first = useRef(true),
-    active = windows.filter((w) => !w.min).at(-1)?.id,
+    frontWindow = windows.filter((w) => !w.min).at(-1),
+    active = frontWindow?.id,
     panelRef = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -316,7 +317,10 @@ export default function Desktop() {
       useOS.getState().show(route);
       if (route === "projects") {
         try {
-          setProject(detail ? decodeURIComponent(detail) : undefined);
+          const selected = detail ? decodeURIComponent(detail) : undefined;
+          setProject(selected);
+          if (projects.some((p) => p.id === selected))
+            useOS.getState().update("projects", { max: true });
         } catch {
           setProject(undefined);
         }
@@ -470,7 +474,7 @@ export default function Desktop() {
         {phase !== "desktop" ? (
           <Startup now={now} enter={enter} />
         ) : (
-          <main className="desktop">
+          <main className={"desktop" + (frontWindow?.max ? " fullscreen" : "")}>
             <Terrain />
             <header className="sysbar">
               <button

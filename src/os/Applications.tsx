@@ -235,34 +235,38 @@ export function Projects({ id, open }: { id?: string; open: NavigateApp }) {
   );
   if (p)
     return (
-      <article className="page">
-        <button className="back" onClick={() => open("projects")}>
-          <ArrowLeft size={15} />
-          All projects
-        </button>
-        <div className="project-detail">
-          <section>
-            <small>{p.category}</small>
-            <h2>{p.title}</h2>
-            <p>{p.description}</p>
-            <Tags values={p.techStack} />
-            <h3>Key features</h3>
-            <ul>
-              {p.features.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            {p.challenges && (
-              <details>
-                <summary>Engineering challenges</summary>
-                <p>{p.challenges}</p>
-              </details>
-            )}
-            {p.results && <p>{p.results}</p>}
-            {p.status && <small>{p.status}</small>}
-          </section>
-          <Preview key={p.id} p={p} />
-        </div>
+      <article
+        className={
+          "project-detail" +
+          (p.links.demo || p.links.github ? "" : " details-only")
+        }
+      >
+        <section className="page project-info">
+          <button className="back" onClick={() => open("projects")}>
+            <ArrowLeft size={15} />
+            All projects
+          </button>
+
+          <small>{p.category}</small>
+          <h2>{p.title}</h2>
+          <p>{p.description}</p>
+          <Tags values={p.techStack} />
+          <h3>Key features</h3>
+          <ul>
+            {p.features.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+          {p.challenges && (
+            <details>
+              <summary>Engineering challenges</summary>
+              <p>{p.challenges}</p>
+            </details>
+          )}
+          {p.results && <p>{p.results}</p>}
+          {p.status && <small>{p.status}</small>}
+        </section>
+        <Preview key={p.id} p={p} />
       </article>
     );
   return (
@@ -299,15 +303,13 @@ interface Repo {
 }
 function Preview({ p }: { p: Project }) {
   const [mode, setMode] = useState(p.links.demo ? "website" : "repository"),
-    [loaded, setLoaded] = useState(false),
     [revision, setRevision] = useState(0),
     [repo, setRepository] = useState<Repo | null>(null),
     [error, setError] = useState(false),
-    [expanded, setExpanded] = useState(false),
     [frameReady, setFrameReady] = useState(false);
   const url = mode === "website" ? p.links.demo : p.links.github;
   useEffect(() => {
-    if (!loaded || mode !== "repository" || !url) return;
+    if (mode !== "repository" || !url) return;
     const abort = new AbortController();
     const timer = window.setTimeout(() => {
       abort.abort();
@@ -340,12 +342,12 @@ function Preview({ p }: { p: Project }) {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [loaded, mode, revision, url]);
+  }, [mode, revision, url]);
   useEffect(() => {
-    if (!loaded || mode !== "website" || frameReady) return;
+    if (mode !== "website" || frameReady) return;
     const timer = window.setTimeout(() => setError(true), 15000);
     return () => window.clearTimeout(timer);
-  }, [loaded, mode, frameReady, revision]);
+  }, [mode, frameReady, revision]);
   if (!url) return null;
   function reset() {
     setFrameReady(false);
@@ -354,84 +356,79 @@ function Preview({ p }: { p: Project }) {
     setRevision((n) => n + 1);
   }
   return (
-    <section className={"preview " + (expanded ? "expanded" : "")}>
-      <div className="switches">
-        {[p.links.demo && "website", p.links.github && "repository"]
-          .filter(Boolean)
-          .map((m) => (
+    <section className="preview" aria-label="Project preview">
+      <div className="preview-controls">
+        <div className="switches">
+          {p.links.demo && (
             <button
-              key={String(m)}
-              aria-pressed={mode === m}
+              aria-pressed={mode === "website"}
               onClick={() => {
-                setMode(String(m));
-                setLoaded(false);
+                setMode("website");
                 reset();
               }}
             >
-              {m === "website" ? "Live website" : "Source code"}
+              Live website
             </button>
-          ))}
+          )}
+          {p.links.github && (
+            <button
+              aria-pressed={mode === "repository"}
+              onClick={() => {
+                setMode("repository");
+                reset();
+              }}
+            >
+              GitHub
+            </button>
+          )}
+        </div>
+        <button onClick={reset} aria-label="Refresh preview">
+          <RotateCw size={15} />
+        </button>
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          Open {mode === "website" ? "website" : "repository"}{" "}
+          <ExternalLink size={14} />
+        </a>
       </div>
       <small className="address">{url}</small>
-      {!loaded ? (
-        <button className="action" onClick={() => setLoaded(true)}>
-          Load preview
-        </button>
-      ) : (
-        <>
-          <div className="toolbar">
-            <button onClick={reset} aria-label="Refresh preview">
-              <RotateCw size={15} />
-            </button>
-            <button onClick={() => setExpanded(!expanded)}>
-              {expanded ? "Collapse" : "Expand"}
-            </button>
-          </div>
-          {mode === "website" && !error ? (
-            <>
-              {!frameReady && <p role="status">Loading website…</p>}
-              <iframe
-                onLoad={() => setFrameReady(true)}
-                key={revision}
-                title={p.title + " live preview"}
-                src={url}
-                sandbox="allow-scripts allow-forms allow-same-origin"
-                referrerPolicy="no-referrer"
-                onError={() => setError(true)}
-              />
-            </>
-          ) : error ? (
-            <p>Preview unavailable.</p>
-          ) : repo ? (
-            <>
-              <p>{repo.description}</p>
-              <small>{repo.language}</small>
-              {repo.files.map((f) => (
-                <a
-                  className="repo-file"
-                  key={f.name}
-                  href={f.html_url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {f.type === "dir" ? <Folder size={14} /> : <File size={14} />}{" "}
-                  {f.name}
-                </a>
-              ))}
-            </>
-          ) : (
-            <p role="status">Loading repository…</p>
-          )}
-        </>
-      )}
-      {loaded && mode === "website" && (
-        <button className="linkbtn" onClick={() => setLoaded(false)}>
-          Hide embedded preview
-        </button>
-      )}
-      <a href={url} target="_blank" rel="noreferrer">
-        Open {mode} <ExternalLink size={13} />
-      </a>
+      <div className="preview-content">
+        {mode === "website" && !error ? (
+          <>
+            {!frameReady && <p role="status">Loading website…</p>}
+            <iframe
+              onLoad={() => setFrameReady(true)}
+              key={revision}
+              title={p.title + " live preview"}
+              src={url}
+              sandbox="allow-scripts allow-forms allow-same-origin"
+              referrerPolicy="no-referrer"
+              onError={() => setError(true)}
+            />
+          </>
+        ) : error ? (
+          <p>Preview unavailable.</p>
+        ) : repo ? (
+          <>
+            <h3>{new URL(url).pathname.slice(1)}</h3>
+            <p>{repo.description}</p>
+            <small>{repo.language}</small>
+            {repo.files.map((f) => (
+              <a
+                className="repo-file"
+                key={f.name}
+                href={f.html_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {f.type === "dir" ? <Folder size={14} /> : <File size={14} />}{" "}
+                {f.name}
+              </a>
+            ))}
+          </>
+        ) : (
+          <p role="status">Loading repository…</p>
+        )}
+      </div>
     </section>
   );
 }

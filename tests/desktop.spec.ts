@@ -1,10 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { projects, contacts, experience, profile } from "../src/data/portfolio";
 
+test.beforeEach(async ({ page }) => {
+  for (const project of projects) {
+    if (project.links.demo) {
+      await page.route(project.links.demo.replace(/\/$/, "") + "/", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: "<h1>Live project fixture</h1>",
+        }),
+      );
+    }
+  }
+});
+
 test("power lifecycle, project navigation and session restore", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(page.getByRole("button", {name: /Power on/})).toBeVisible();
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: /Guest.*unlock/i }).click();
   await page
@@ -23,18 +37,23 @@ test("power lifecycle, project navigation and session restore", async ({
   await expect(
     explorer.getByRole("heading", { name: project.title }),
   ).toBeVisible();
-  await explorer.getByRole("button", { name: /Maximize/ }).click();
+  await expect(explorer.getByRole("button", { name: /Restore/ })).toBeVisible();
+  await expect(page.locator(".dock")).toBeHidden();
+  await expect(page.locator(".sysbar")).toBeHidden();
   await explorer.getByRole("button", { name: /Minimize/ }).click();
   await expect(explorer).toBeHidden();
   await page
     .getByRole("button", { name: "Project Explorer", exact: true })
     .click();
+  await explorer.getByRole("button", { name: /Restore/ }).click();
   await page.getByRole("button", { name: "Power menu", exact: true }).click();
   await page.getByRole("button", { name: "Lock", exact: true }).click();
+  await expect(page.getByRole("button", {name: /Guest.*unlock/i})).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(
     explorer.getByRole("heading", { name: project.title }),
   ).toBeVisible();
+  await explorer.getByRole("button", { name: /Restore/ }).click();
   await page.getByRole("button", { name: "Power menu", exact: true }).click();
   await page.getByRole("button", { name: "Restart", exact: true }).click();
   await page.getByRole("button", { name: /Guest.*unlock/i }).click();
@@ -103,7 +122,7 @@ test("mobile contacts, preferences and direct links", async ({ page }) => {
   ).toBeInViewport();
 });
 
-test("project previews load on request and recover from an unavailable repository", async ({
+test("project opens full screen with a live preview and recovers from an unavailable repository", async ({
   page,
 }) => {
   const project = projects.find((p) => p.links.github && p.links.demo)!;
@@ -119,10 +138,28 @@ test("project previews load on request and recover from an unavailable repositor
     });
   });
   await page.goto("/projects/" + project.id);
-  await expect(page.locator("iframe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Source code" }).click();
+  await expect(
+    page
+      .frameLocator("iframe")
+      .getByRole("heading", { name: "Live project fixture" }),
+  ).toBeVisible();
+  const viewport = page.viewportSize()!;
+  await expect.poll(() => page.locator(".window.active").boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: viewport.width,
+    height: viewport.height,
+  });
+  const details = await page.locator(".project-info").boundingBox();
+  expect(details!.width / viewport.width).toBeCloseTo(0.3, 2);
   expect(requests).toBe(0);
-  await page.getByRole("button", { name: "Load preview" }).click();
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("link", { name: "Open website" }).click(),
+  ]);
+  expect(new URL(popup.url()).origin).toBe(new URL(project.links.demo!).origin);
+  await popup.close();
+  await page.getByRole("button", { name: "GitHub" }).click();
   await expect(
     page.getByText("Preview unavailable.", { exact: true }),
   ).toBeVisible();
@@ -153,4 +190,40 @@ test("standby and desktop layout render within the viewport", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("repository-only project opens automatically on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const project = projects.find((p) => !p.links.demo && p.links.github)!;
+  await page.route("https://api.github.com/repos/**", (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith("/contents")
+        ? []
+        : { description: "Repository loaded", language: "TypeScript" },
+    }),
+  );
+  await page.goto("/projects/" + project.id);
+  await expect(page.getByText("Repository loaded")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open repository" }),
+  ).toHaveAttribute("href", project.links.github!);
+  await expect(page.locator(".sysbar")).toBeHidden();
+  const info = await page.locator(".project-info").boundingBox();
+  const preview = await page.locator(".preview").boundingBox();
+  expect(preview!.y).toBeGreaterThanOrEqual(info!.y + info!.height - 1);
+});
+
+test("manually maximizing a window fills the viewport and restores the desktop controls", async ({page}) => {
+  await page.goto("/about");
+  const frame = page.getByRole("region", { name: "System Info", exact: true });
+  await frame.getByRole("button", { name: "Maximize System Info" }).click();
+  await expect(page.locator(".sysbar")).toBeHidden();
+  await expect(page.locator(".dock")).toBeHidden();
+  const viewport = page.viewportSize()!;
+  await expect.poll(() => frame.boundingBox()).toEqual({x:0, y:0, width:viewport.width, height:viewport.height});
+  await frame.getByRole("button", { name: "Restore System Info" }).click();
+  await expect(page.locator(".sysbar")).toBeVisible();
+  await expect(page.locator(".dock")).toBeVisible();
 });
