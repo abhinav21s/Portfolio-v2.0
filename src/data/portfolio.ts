@@ -259,6 +259,65 @@ export const projects: Project[] = [
 
 export const skillGroups: SkillGroup[] = [
   {
+    title: "Rust & Systems",
+    items: [
+      {
+        name: "Rust",
+        description: "Systems programming with structs, enums, traits and generics.",
+      },
+      {
+        name: "Ownership & Lifetimes",
+        description: "Memory safety through borrowing, references and lifetimes.",
+      },
+      {
+        name: "Error Handling & Serde",
+        description: "Result and Option patterns with structured JSON serialization.",
+      },
+      {
+        name: "TCP/IP Networking",
+        description: "Socket communication between clients and servers.",
+      },
+      {
+        name: "Filesystem Internals",
+        description: "Content addressed storage, hashing and compression.",
+      },
+      {
+        name: "Linux (WSL)",
+        description: "Command line workflow and OS fundamentals for systems work.",
+      },
+      {
+        name: "Tauri",
+        description: "Cross platform desktop apps with a Rust backend.",
+      },
+    ],
+    note: "Built NexusMQ, Rev and EventTrace in Rust",
+  },
+  {
+    title: "Concurrency & Performance",
+    items: [
+      {
+        name: "Tokio & Async/Await",
+        description: "Async runtime for tasks, channels and network services.",
+      },
+      {
+        name: "Multithreading",
+        description: "Threads with Arc, Mutex, RwLock and channels.",
+      },
+      {
+        name: "Rayon",
+        description: "Data parallel processing across CPU cores.",
+      },
+      {
+        name: "Message Brokers",
+        description: "Publish subscribe routing with bounded queues and backpressure.",
+      },
+      {
+        name: "Criterion Benchmarking",
+        description: "Throughput and latency measurement for performance tuning.",
+      },
+    ],
+  },
+  {
     title: "Backend",
     items: [
       {
@@ -270,7 +329,11 @@ export const skillGroups: SkillGroup[] = [
         description: "Routing and middleware for HTTP APIs.",
       },
       {
-        name: "PostgreSQL",
+        name: "REST APIs",
+        description: "HTTP interfaces between clients and services.",
+      },
+      {
+        name: "PostgreSQL & MySQL",
         description: "Relational data storage and SQL queries.",
       },
       {
@@ -278,34 +341,33 @@ export const skillGroups: SkillGroup[] = [
         description: "Document-oriented application storage.",
       },
       {
-        name: "MySQL",
-        description: "Relational storage for structured application data.",
-      },
-      {
-        name: "REST APIs",
-        description: "HTTP interfaces between clients and services.",
-      },
-      {
-        name: "JWT Authentication",
-        description: "Token-based authentication for application sessions.",
-      },
-      {
         name: "Supabase",
         description: "Hosted database and backend services.",
       },
       {
         name: "Caching & Indexing",
-        description: "Query optimization and efficient data retrieval.",
+        description: "Redis caching and query optimization for faster responses.",
+      },
+      {
+        name: "JWT Auth & RBAC",
+        description: "Token based sessions with role based access control.",
       },
     ],
   },
   {
     title: "Frontend",
     items: [
-      { name: "React", description: "Component-based application interfaces." },
       {
-        name: "JavaScript",
-        description: "Client and server application logic.",
+        name: "React",
+        description: "Component-based application interfaces.",
+      },
+      {
+        name: "TypeScript & JavaScript",
+        description: "Typed and untyped application logic for client and server.",
+      },
+      {
+        name: "Next.js",
+        description: "Full stack React framework with server rendering and API routes.",
       },
       {
         name: "Tailwind CSS",
@@ -313,29 +375,24 @@ export const skillGroups: SkillGroup[] = [
       },
       {
         name: "HTML5 & CSS3",
-        description: "Semantic page structure and stylesheet design.",
-      },
-      {
-        name: "Responsive Design",
-        description: "Layouts that adapt to screen size and input.",
+        description: "Semantic page structure and responsive stylesheet design.",
       },
     ],
   },
   {
     title: "Blockchain & Web3",
     items: [
-      { name: "Smart Contracts", description: "On-chain application logic." },
       {
         name: "Solidity",
         description: "Contract development for EVM networks.",
       },
       {
-        name: "Solana Concepts",
-        description: "Solana accounts, programs and transactions.",
+        name: "Smart Contracts",
+        description: "On-chain application logic and token creation.",
       },
       {
-        name: "Token Creation",
-        description: "Issuing and managing digital tokens.",
+        name: "Solana Concepts",
+        description: "Solana accounts, programs and transactions.",
       },
       {
         name: "Web3.js",
@@ -355,20 +412,22 @@ export const skillGroups: SkillGroup[] = [
         name: "Git & GitHub",
         description: "Version control and repository collaboration.",
       },
-      { name: "Postman", description: "API request development and testing." },
       {
         name: "Docker",
         description: "Containerized development and deployment.",
       },
       {
+        name: "Postman",
+        description: "API request development and testing.",
+      },
+      {
+        name: "Jest",
+        description: "Automated unit and integration testing.",
+      },
+      {
         name: "Vercel, Render, Hostinger",
         description: "Hosting and deployment for web applications.",
       },
-      {
-        name: "Linux (WSL)",
-        description: "Linux development environment on Windows.",
-      },
-      { name: "VS Code", description: "Code editing and local development." },
     ],
   },
 ];
