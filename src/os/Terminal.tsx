@@ -1,68 +1,307 @@
-import { useEffect, useRef, useState } from 'react'
-import { Terminal as Xterm } from '@xterm/xterm'
-import { FitAddon } from '@xterm/addon-fit'
-import '@xterm/xterm/css/xterm.css'
-import { contacts, experience, profile, projects, skillGroups } from '../data/portfolio'
-import { apps, ids, isApp, useOS, type NavigateApp, type Phase } from './model'
-export const slug=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
-const files:Record<string,string>={'/about.txt':[profile.name,profile.title,...profile.bio].join('\n\n'),'/skills/packages.txt':skillGroups.map(g=>g.title+': '+g.items.join(', ')).join('\n')}
-if(profile.education.length)files['/education.txt']=profile.education.join('\n')
-for(const p of projects)files['/projects/'+slug(p.title)+'.md']=[p.title,p.description,...p.features,...p.techStack].join('\n')
-for(const r of experience)files['/experience/'+r.id+'.md']=[r.title,r.company,r.period,r.description,...r.achievements].join('\n')
-for(const c of contacts)files['/contact/'+c.id+'.txt']=c.url
-const paths=Object.keys(files),dirs=['/',...new Set(paths.map(p=>p.slice(0,p.lastIndexOf('/'))).filter(Boolean))]
-const children=(dir:string)=>[...new Set(paths.filter(p=>p.startsWith(dir==='/'?'/':dir+'/')).map(p=>p.slice(dir==='/'?1:dir.length+1).replace(/\/.*$/,'/')))]
-function resolve(cwd:string,arg:string){const parts=(arg.startsWith('/')||arg.startsWith('~')?arg.replace(/^~/,''):cwd+'/'+arg).split('/');const out:string[]=[];for(const p of parts){if(p==='..')out.pop();else if(p&&p!=='.')out.push(p)}return '/'+out.join('/')}
-const commands=['help','whoami',...ids.filter(i=>i!=='terminal'),'ls','cd','pwd','cat','open','tree','clear','history','date','neofetch','echo','exit','lock','reboot','shutdown']
-const ascii='     /\\     \n    /  \\    \n   / /\\ \\   \n  /_/  \\_\\  '
-export default function Terminal({open,end,power}:{open:NavigateApp;end:()=>void;power:(p:Phase)=>void}){
- const host=useRef<HTMLDivElement>(null),term=useRef<Xterm|null>(null),input=useRef<HTMLInputElement>(null)
- const [line,L]=useState(''),[screenText,announce]=useState('')
- const idx=useRef(0),cwd=useOS(s=>s.cwd)
- useEffect(()=>{
-  const t=new Xterm({disableStdin:true,convertEol:true,screenReaderMode:true,fontSize:13,theme:{background:'#111512',foreground:'#e6e8df',cursor:'#ff9456'},fontFamily:'Consolas, monospace'})
-  const fit=new FitAddon();t.loadAddon(fit);t.open(host.current!);term.current=t
-  t.write('\x1b[38;5;209m'+ascii+'\x1b[0m\r\nABHINAV.SYS\r\nType help to explore the portfolio.\r\n')
-  const observer=new ResizeObserver(()=>{if(host.current?.clientWidth)fit.fit()});observer.observe(host.current!)
-  idx.current=useOS.getState().history.length
-  return ()=>{observer.disconnect();t.dispose();term.current=null}
- },[])
- function run(value:string){
-  const raw=value.trim();if(!raw)return
-  const args=(raw.match(/"[^"]*"|'[^']*'|[^\s]+/g)||[]).map(s=>s.replace(/^(['"])(.*)\1$/,'$2'))
-  const cmd=args.shift()?.toLowerCase()||'', arg=args.join(' '), path=resolve(cwd,arg),t=term.current
-  const history=[...useOS.getState().history,raw].slice(-200)
-  useOS.setState({history});idx.current=history.length;L('')
-  const safe=(v:string)=>v.replace(/[\x00-\x09\x0b-\x1f\x7f]/g,'')
-  t?.writeln('\x1b[38;5;209mguest:'+safe(cwd)+' $\x1b[0m '+safe(raw))
-  let out=''
-  if(isApp(cmd)){open(cmd)}
-  else switch(cmd){
-   case 'help':out=commands.join(' · ')+'\nUse ls, cd <directory>, cat <file>, or open <app or project>. Tab completes names. ↑ / ↓ recall commands.';break
-   case 'whoami':out=profile.name+' · '+profile.title+'\n'+profile.tagline;break
-   case 'ls':out=dirs.includes(path)?children(path).join('  '):'Directory unavailable.';break
-   case 'cd':if(!arg||dirs.includes(path))useOS.setState({cwd:arg?path:'/'});else out='Directory unavailable.';break
-   case 'pwd':out=cwd;break
-   case 'cat':out=files[path]??'Choose a file listed by ls.';break
-   case 'tree':out=dirs.map(d=>d+'\n'+children(d).filter(n=>!n.endsWith('/')).map(n=>'  └─ '+n).join('\n')).join('\n');break
-   case 'open':{const id=ids.find(id=>[id,apps[id].name.toLowerCase()].includes(arg.toLowerCase()));const p=projects.find(p=>[slug(p.title),p.id].includes(slug(arg.replace(/\.md$/,''))));if(id)open(id);else if(p)open('projects',p.id);else out='Choose an application or project by name.';break}
-   case 'clear':t?.reset();break
-   case 'history':out=history.join('\n');break
-   case 'date':out=new Date().toLocaleString();break
-   case 'neofetch':out=ascii+'\nOS: ABHINAV.SYS\nUser: Guest\nOwner: '+profile.name+'\nShell: Portfolio Shell\nPower: 100% · Active';break
-   case 'echo':out=arg;break
-   case 'exit':end();break
-   case 'lock':power('lock');break
-   case 'reboot':power('boot');break
-   case 'shutdown':power('shutdown');break
-   default:out='Command not found. Type help to list commands.'
+import { useEffect, useRef, useState } from "react";
+import { Terminal as Xterm } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import "@xterm/xterm/css/xterm.css";
+import {
+  contacts,
+  experience,
+  profile,
+  projects,
+  skillGroups,
+} from "../data/portfolio";
+import { apps, ids, isApp, useOS, type NavigateApp, type Phase } from "./model";
+export const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+const files: Record<string, string> = {
+  "/about.txt": [profile.name, profile.title, ...profile.bio].join("\n\n"),
+  "/skills/packages.txt": skillGroups
+    .map((g) => g.title + ": " + g.items.join(", "))
+    .join("\n"),
+};
+if (profile.education.length)
+  files["/education.txt"] = profile.education.join("\n");
+for (const p of projects)
+  files["/projects/" + slug(p.title) + ".md"] = [
+    p.title,
+    p.description,
+    ...p.features,
+    ...p.techStack,
+  ].join("\n");
+for (const r of experience)
+  files["/experience/" + r.id + ".md"] = [
+    r.title,
+    r.company,
+    r.period,
+    r.description,
+    ...r.achievements,
+  ].join("\n");
+for (const c of contacts) files["/contact/" + c.id + ".txt"] = c.url;
+const paths = Object.keys(files),
+  dirs = [
+    "/",
+    ...new Set(
+      paths.map((p) => p.slice(0, p.lastIndexOf("/"))).filter(Boolean),
+    ),
+  ];
+const children = (dir: string) => [
+  ...new Set(
+    paths
+      .filter((p) => p.startsWith(dir === "/" ? "/" : dir + "/"))
+      .map((p) =>
+        p.slice(dir === "/" ? 1 : dir.length + 1).replace(/\/.*$/, "/"),
+      ),
+  ),
+];
+function resolve(cwd: string, arg: string) {
+  const parts = (
+    arg.startsWith("/") || arg.startsWith("~")
+      ? arg.replace(/^~/, "")
+      : cwd + "/" + arg
+  ).split("/");
+  const out: string[] = [];
+  for (const p of parts) {
+    if (p === "..") out.pop();
+    else if (p && p !== ".") out.push(p);
   }
-  if(out)t?.writeln(safe(out));announce(out);input.current?.focus()
- }
- return <section className="shell"><div className="termout" ref={host}/><span className="sr-only" role="status">{screenText}</span><form onSubmit={e=>{e.preventDefault();run(line)}}><label htmlFor="command">guest:{cwd==='/'?'~':'~'}{cwd==='/'?'':cwd} $</label><input id="command" aria-label="Terminal command" autoComplete="off" autoCapitalize="off" spellCheck={false} ref={input} value={line} onChange={e=>L(e.target.value)} onKeyDown={e=>{
- const {history}=useOS.getState()
- if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();idx.current=Math.min(history.length,Math.max(0,idx.current+(e.key==='ArrowUp'?-1:1)));L(history[idx.current]||'')}
- if(e.key==='Tab'&&!e.shiftKey&&line){const parts=line.split(' '),last=parts.pop()||'';const options=parts.length?(parts[0]==='open'?[...ids,...projects.map(p=>slug(p.title))]:children(cwd)):commands;const hit=options.find(n=>n.startsWith(last)&&n!==last);if(hit){e.preventDefault();L([...parts,hit].join(' '))}}
- }}/></form><div className="suggest">{['help','ls','projects','neofetch'].map(s=><button key={s} onClick={()=>run(s)}>{s}</button>)}</div></section>
+  return "/" + out.join("/");
 }
-
+const commands = [
+  "help",
+  "whoami",
+  ...ids.filter((i) => i !== "terminal"),
+  "ls",
+  "cd",
+  "pwd",
+  "cat",
+  "open",
+  "tree",
+  "clear",
+  "history",
+  "date",
+  "neofetch",
+  "echo",
+  "exit",
+  "lock",
+  "reboot",
+  "shutdown",
+];
+const ascii = "     /\\     \n    /  \\    \n   / /\\ \\   \n  /_/  \\_\\  ";
+export default function Terminal({
+  open,
+  end,
+  power,
+}: {
+  open: NavigateApp;
+  end: () => void;
+  power: (p: Phase) => void;
+}) {
+  const host = useRef<HTMLDivElement>(null),
+    term = useRef<Xterm | null>(null),
+    input = useRef<HTMLInputElement>(null);
+  const [line, L] = useState(""),
+    [screenText, announce] = useState("");
+  const idx = useRef(0),
+    cwd = useOS((s) => s.cwd);
+  useEffect(() => {
+    const t = new Xterm({
+      disableStdin: true,
+      convertEol: true,
+      screenReaderMode: true,
+      fontSize: 13,
+      theme: {
+        background: "#111512",
+        foreground: "#e6e8df",
+        cursor: "#ff9456",
+      },
+      fontFamily: "Consolas, monospace",
+    });
+    const fit = new FitAddon();
+    t.loadAddon(fit);
+    t.open(host.current!);
+    term.current = t;
+    t.write(
+      "\x1b[38;5;209m" +
+        ascii +
+        "\x1b[0m\r\nABHINAV.SYS\r\nType help to explore the portfolio.\r\n",
+    );
+    const observer = new ResizeObserver(() => {
+      if (host.current?.clientWidth) fit.fit();
+    });
+    observer.observe(host.current!);
+    idx.current = useOS.getState().history.length;
+    return () => {
+      observer.disconnect();
+      t.dispose();
+      term.current = null;
+    };
+  }, []);
+  function run(value: string) {
+    const raw = value.trim();
+    if (!raw) return;
+    const args = (raw.match(/"[^"]*"|'[^']*'|[^\s]+/g) || []).map((s) =>
+      s.replace(/^(['"])(.*)\1$/, "$2"),
+    );
+    const cmd = args.shift()?.toLowerCase() || "",
+      arg = args.join(" "),
+      path = resolve(cwd, arg),
+      t = term.current;
+    const history = [...useOS.getState().history, raw].slice(-200);
+    useOS.setState({ history });
+    idx.current = history.length;
+    L("");
+    const safe = (v: string) => v.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, "");
+    t?.writeln("\x1b[38;5;209mguest:" + safe(cwd) + " $\x1b[0m " + safe(raw));
+    let out = "";
+    if (isApp(cmd)) {
+      open(cmd);
+    } else
+      switch (cmd) {
+        case "help":
+          out =
+            commands.join(" · ") +
+            "\nUse ls, cd <directory>, cat <file>, or open <app or project>. Tab completes names. ↑ / ↓ recall commands.";
+          break;
+        case "whoami":
+          out = profile.name + " · " + profile.title + "\n" + profile.tagline;
+          break;
+        case "ls":
+          out = dirs.includes(path)
+            ? children(path).join("  ")
+            : "Directory unavailable.";
+          break;
+        case "cd":
+          if (!arg || dirs.includes(path))
+            useOS.setState({ cwd: arg ? path : "/" });
+          else out = "Directory unavailable.";
+          break;
+        case "pwd":
+          out = cwd;
+          break;
+        case "cat":
+          out = files[path] ?? "Choose a file listed by ls.";
+          break;
+        case "tree":
+          out = dirs
+            .map(
+              (d) =>
+                d +
+                "\n" +
+                children(d)
+                  .filter((n) => !n.endsWith("/"))
+                  .map((n) => "  └─ " + n)
+                  .join("\n"),
+            )
+            .join("\n");
+          break;
+        case "open": {
+          const id = ids.find((id) =>
+            [id, apps[id].name.toLowerCase()].includes(arg.toLowerCase()),
+          );
+          const p = projects.find((p) =>
+            [slug(p.title), p.id].includes(slug(arg.replace(/\.md$/, ""))),
+          );
+          if (id) open(id);
+          else if (p) open("projects", p.id);
+          else out = "Choose an application or project by name.";
+          break;
+        }
+        case "clear":
+          t?.reset();
+          break;
+        case "history":
+          out = history.join("\n");
+          break;
+        case "date":
+          out = new Date().toLocaleString();
+          break;
+        case "neofetch":
+          out =
+            ascii +
+            "\nOS: ABHINAV.SYS\nUser: Guest\nOwner: " +
+            profile.name +
+            "\nShell: Portfolio Shell\nPower: 100% · Active";
+          break;
+        case "echo":
+          out = arg;
+          break;
+        case "exit":
+          end();
+          break;
+        case "lock":
+          power("lock");
+          break;
+        case "reboot":
+          power("boot");
+          break;
+        case "shutdown":
+          power("shutdown");
+          break;
+        default:
+          out = "Command not found. Type help to list commands.";
+      }
+    if (out) t?.writeln(safe(out));
+    announce(out);
+    input.current?.focus();
+  }
+  return (
+    <section className="shell">
+      <div className="termout" ref={host} />
+      <span className="sr-only" role="status">
+        {screenText}
+      </span>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(line);
+        }}
+      >
+        <label htmlFor="command">guest:~{cwd === "/" ? "" : cwd} $</label>
+        <input
+          id="command"
+          aria-label="Terminal command"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          ref={input}
+          value={line}
+          onChange={(e) => L(e.target.value)}
+          onKeyDown={(e) => {
+            const { history } = useOS.getState();
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              idx.current = Math.min(
+                history.length,
+                Math.max(0, idx.current + (e.key === "ArrowUp" ? -1 : 1)),
+              );
+              L(history[idx.current] || "");
+            }
+            if (e.key === "Tab" && !e.shiftKey && line) {
+              const parts = line.split(" "),
+                last = parts.pop() || "";
+              const options = parts.length
+                ? parts[0] === "open"
+                  ? [...ids, ...projects.map((p) => slug(p.title))]
+                  : children(cwd)
+                : commands;
+              const hit = options.find((n) => n.startsWith(last) && n !== last);
+              if (hit) {
+                e.preventDefault();
+                L([...parts, hit].join(" "));
+              }
+            }
+          }}
+        />
+      </form>
+      <div className="suggest">
+        {["help", "ls", "projects", "neofetch"].map((s) => (
+          <button key={s} onClick={() => run(s)}>
+            {s}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
