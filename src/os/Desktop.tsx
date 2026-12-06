@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import { motion, MotionConfig } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
   BatteryFull,
   Bell,
@@ -63,13 +63,16 @@ type Panel =
   | "network"
   | "context";
 function Calendar({ now }: { now: Date }) {
-  const [offset, O] = useState(0),
+  const [offset, setOffset] = useState(0),
     first = new Date(now.getFullYear(), now.getMonth() + offset, 1),
     count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   return (
     <>
       <div className="toolbar">
-        <button aria-label="Previous month" onClick={() => O(offset - 1)}>
+        <button
+          aria-label="Previous month"
+          onClick={() => setOffset(offset - 1)}
+        >
           <ChevronLeft />
         </button>
         <strong>
@@ -78,7 +81,7 @@ function Calendar({ now }: { now: Date }) {
             year: "numeric",
           })}
         </strong>
-        <button aria-label="Next month" onClick={() => O(offset + 1)}>
+        <button aria-label="Next month" onClick={() => setOffset(offset + 1)}>
           <ChevronRight />
         </button>
       </div>
@@ -109,13 +112,13 @@ function Calendar({ now }: { now: Date }) {
   );
 }
 function Launcher({ open }: { open: NavigateApp }) {
-  const [q, Q] = useState(""),
-    [sel, S] = useState(0);
+  const [query, setQuery] = useState(""),
+    [selected, setSelected] = useState(0);
   const list = ids.filter((id) =>
     [id, apps[id].name, apps[id].desc]
       .join(" ")
       .toLowerCase()
-      .includes(q.toLowerCase()),
+      .includes(query.toLowerCase()),
   );
   return (
     <div
@@ -124,14 +127,14 @@ function Launcher({ open }: { open: NavigateApp }) {
         if (!list.length) return;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
-          S(
-            (sel + (e.key === "ArrowDown" ? 1 : -1) + list.length) %
+          setSelected(
+            (selected + (e.key === "ArrowDown" ? 1 : -1) + list.length) %
               list.length,
           );
         }
         if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
           e.preventDefault();
-          open(list[sel]);
+          open(list[selected]);
         }
       }}
     >
@@ -141,17 +144,21 @@ function Launcher({ open }: { open: NavigateApp }) {
           autoFocus
           placeholder="Search applications…"
           aria-label="Search applications"
-          value={q}
+          value={query}
           onChange={(e) => {
-            Q(e.target.value);
-            S(0);
+            setQuery(e.target.value);
+            setSelected(0);
           }}
         />
       </label>
       {list.map((id, i) => {
         const a = apps[id];
         return (
-          <button data-selected={sel === i} key={id} onClick={() => open(id)}>
+          <button
+            data-selected={selected === i}
+            key={id}
+            onClick={() => open(id)}
+          >
             <a.icon />
             <span>
               <strong>{a.name}</strong>
@@ -214,6 +221,7 @@ function WindowFrame({
       style={{ left: w.x, top: w.y }}
       initial={{ opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.16 }}
       onFocusCapture={focus}
       onPointerDownCapture={focus}
@@ -272,15 +280,15 @@ export default function Desktop() {
     nav = useNavigate(),
     loc = useLocation(),
     navType = useNavigationType();
-  const [now, N] = useState(() => new Date()),
-    [panel, P] = useState<Panel>(""),
-    [point, Pt] = useState({ x: 0, y: 0 }),
-    [toast, T] = useState(""),
-    [systemLight, Light] = useState(
+  const [now, setNow] = useState(() => new Date()),
+    [panel, setPanel] = useState<Panel>(""),
+    [point, setPoint] = useState({ x: 0, y: 0 }),
+    [toast, setToast] = useState(""),
+    [systemLight, setSystemLight] = useState(
       () => matchMedia("(prefers-color-scheme: light)").matches,
     );
-  const [channel, Channel] = useState("");
-  const [project, Proj] = useState<string | undefined>(() => {
+  const [channel, setChannel] = useState("");
+  const [project, setProject] = useState<string | undefined>(() => {
     try {
       return sessionStorage.getItem("sys.project") || undefined;
     } catch {
@@ -292,9 +300,9 @@ export default function Desktop() {
     panelRef = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const t = setInterval(() => N(new Date()), 10000);
+    const t = setInterval(() => setNow(new Date()), 10000);
     const media = matchMedia("(prefers-color-scheme: light)"),
-      change = () => Light(media.matches);
+      change = () => setSystemLight(media.matches);
     media.addEventListener("change", change);
     return () => {
       clearInterval(t);
@@ -306,7 +314,13 @@ export default function Desktop() {
     if (isApp(route)) {
       useOS.getState().power("desktop");
       useOS.getState().show(route);
-      if (route === "projects") Proj(detail);
+      if (route === "projects") {
+        try {
+          setProject(detail ? decodeURIComponent(detail) : undefined);
+        } catch {
+          setProject(undefined);
+        }
+      }
     } else if (
       navType === "POP" &&
       !first.current &&
@@ -327,11 +341,11 @@ export default function Desktop() {
   }, [project]);
   const open: NavigateApp = useCallback(
     (id, p) => {
-      P("");
+      setPanel("");
       chime();
       useOS.getState().show(id);
       const path = "/" + id + (p ? "/" + encodeURIComponent(p) : "");
-      if (id === "projects") Proj(p);
+      if (id === "projects") setProject(p);
       if (location.pathname !== path) nav(path);
     },
     [nav],
@@ -344,9 +358,16 @@ export default function Desktop() {
         .at(-1)?.id !== id
     ) {
       os.show(id);
-      nav("/" + id + (id === "projects" && project ? "/" + project : ""), {
-        replace: true,
-      });
+      nav(
+        "/" +
+          id +
+          (id === "projects" && project
+            ? "/" + encodeURIComponent(project)
+            : ""),
+        {
+          replace: true,
+        },
+      );
     }
   }
   function hide(id: AppId, min: boolean) {
@@ -359,15 +380,19 @@ export default function Desktop() {
         .at(-1)?.id;
       nav(
         next
-          ? "/" + next + (next === "projects" && project ? "/" + project : "")
+          ? "/" +
+              next +
+              (next === "projects" && project
+                ? "/" + encodeURIComponent(project)
+                : "")
           : "/",
         { replace: true },
       );
     }
   }
   function power(p: Phase) {
-    P("");
-    if (p !== "lock") Proj(undefined);
+    setPanel("");
+    if (p !== "lock") setProject(undefined);
     os.power(p);
     nav("/", { replace: true });
   }
@@ -381,13 +406,15 @@ export default function Desktop() {
       nav(
         "/" +
           current +
-          (current === "projects" && project ? "/" + project : ""),
+          (current === "projects" && project
+            ? "/" + encodeURIComponent(project)
+            : ""),
         { replace: true },
       );
   }, [nav, project]);
   function toggle(p: Panel) {
     trigger.current = document.activeElement as HTMLElement;
-    P(panel === p ? "" : p);
+    setPanel(panel === p ? "" : p);
   }
   useEffect(() => {
     if (!panel) return;
@@ -396,7 +423,7 @@ export default function Desktop() {
         !panelRef.current?.contains(e.target as Node) &&
         !(e.target as HTMLElement).closest("[data-panel]")
       )
-        P("");
+        setPanel("");
     };
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
@@ -405,12 +432,12 @@ export default function Desktop() {
     const key = (e: KeyboardEvent) => {
       if (phase !== "desktop" || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
-        P("");
+        setPanel("");
         trigger.current?.focus();
       }
       if (e.ctrlKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        P((p) => (p === "launcher" ? "" : "launcher"));
+        setPanel((p) => (p === "launcher" ? "" : "launcher"));
       }
       if (e.ctrlKey && e.key === "`") {
         e.preventDefault();
@@ -421,9 +448,9 @@ export default function Desktop() {
     return () => window.removeEventListener("keydown", key);
   }, [phase, open]);
   useEffect(() => {
-    T(os.notice);
+    setToast(os.notice);
     if (os.notice) {
-      const timer = setTimeout(() => T(""), 3500);
+      const timer = setTimeout(() => setToast(""), 3500);
       return () => clearTimeout(timer);
     }
   }, [os.notice]);
@@ -513,11 +540,11 @@ export default function Desktop() {
               onContextMenu={(e) => {
                 if ((e.target as HTMLElement).closest("button,.window")) return;
                 e.preventDefault();
-                Pt({
+                setPoint({
                   x: Math.min(e.clientX, innerWidth - 222),
                   y: Math.min(e.clientY, innerHeight - 250),
                 });
-                P("context");
+                setPanel("context");
               }}
             >
               <div className="shortcuts">
@@ -548,38 +575,43 @@ export default function Desktop() {
                 <p>{profile.title}</p>
                 <small>{profile.interests.join(" / ")}</small>
               </section>
-              {windows.map((w) => (
-                <WindowFrame
-                  key={w.id}
-                  w={w}
-                  active={active === w.id}
-                  focus={() => focus(w.id)}
-                  min={() => hide(w.id, true)}
-                  end={() => hide(w.id, false)}
-                >
-                  {w.id === "about" ? (
-                    <About />
-                  ) : w.id === "projects" ? (
-                    <Projects id={project} open={open} />
-                  ) : w.id === "skills" ? (
-                    <Packages open={open} />
-                  ) : w.id === "experience" ? (
-                    <Updates />
-                  ) : w.id === "contact" ? (
-                    <Network initial={channel} consumed={() => Channel("")} />
-                  ) : w.id === "settings" ? (
-                    <Settings />
-                  ) : (
-                    <Suspense fallback={<p>Starting terminal…</p>}>
-                      <Terminal
-                        open={open}
-                        power={power}
-                        end={() => hide(w.id, false)}
+              <AnimatePresence>
+                {windows.map((w) => (
+                  <WindowFrame
+                    key={w.id}
+                    w={w}
+                    active={active === w.id}
+                    focus={() => focus(w.id)}
+                    min={() => hide(w.id, true)}
+                    end={() => hide(w.id, false)}
+                  >
+                    {w.id === "about" ? (
+                      <About />
+                    ) : w.id === "projects" ? (
+                      <Projects id={project} open={open} />
+                    ) : w.id === "skills" ? (
+                      <Packages open={open} />
+                    ) : w.id === "experience" ? (
+                      <Updates />
+                    ) : w.id === "contact" ? (
+                      <Network
+                        initial={channel}
+                        consumed={() => setChannel("")}
                       />
-                    </Suspense>
-                  )}
-                </WindowFrame>
-              ))}
+                    ) : w.id === "settings" ? (
+                      <Settings />
+                    ) : (
+                      <Suspense fallback={<p>Starting terminal…</p>}>
+                        <Terminal
+                          open={open}
+                          power={power}
+                          end={() => hide(w.id, false)}
+                        />
+                      </Suspense>
+                    )}
+                  </WindowFrame>
+                ))}
+              </AnimatePresence>
             </div>
             <nav className="dock" aria-label="Application dock">
               <button
@@ -626,7 +658,7 @@ export default function Desktop() {
                 ) : panel === "quick" ? (
                   <>
                     <h3>Quick settings</h3>
-                    <button onClick={() => P("network")}>
+                    <button onClick={() => setPanel("network")}>
                       <Wifi />
                       Contact channels
                     </button>
@@ -642,13 +674,15 @@ export default function Desktop() {
                     <small>
                       <BatteryFull /> 100% · Fully charged
                     </small>
-                    <button onClick={() => P("notifications")}>
+                    <button onClick={() => setPanel("notifications")}>
                       Notifications
                     </button>
                     <button onClick={() => open("settings")}>
                       Open Settings
                     </button>
-                    <button onClick={() => P("power")}>Power menu</button>
+                    <button onClick={() => setPanel("power")}>
+                      Power menu
+                    </button>
                   </>
                 ) : panel === "power" ? (
                   <>
@@ -672,7 +706,7 @@ export default function Desktop() {
                       <button
                         key={c.id}
                         onClick={() => {
-                          Channel(c.id);
+                          setChannel(c.id);
                           open("contact");
                         }}
                       >

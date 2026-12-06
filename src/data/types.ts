@@ -30,7 +30,7 @@ export interface Project {
 }
 export interface SkillGroup {
   title: string;
-  items: string[];
+  items: { name: string; description?: string }[];
   note?: string;
 }
 export interface Role {

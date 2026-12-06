@@ -161,23 +161,25 @@ function Filters({
   );
 }
 export function Packages({ open }: { open: NavigateApp }) {
-  const [q, Q] = useState(""),
-    [cat, C] = useState("");
+  const [query, setQuery] = useState(""),
+    [category, setCategory] = useState("");
   const groups = skillGroups
-    .filter((g) => !cat || g.title === cat)
+    .filter((g) => !category || g.title === category)
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => i.toLowerCase().includes(q.toLowerCase())),
+      items: g.items.filter((i) =>
+        i.name.toLowerCase().includes(query.toLowerCase()),
+      ),
     }))
     .filter((g) => g.items.length);
   return (
     <article className="page">
       <h2>Technical skills</h2>
       <Filters
-        query={q}
-        setQuery={Q}
-        category={cat}
-        setCategory={C}
+        query={query}
+        setQuery={setQuery}
+        category={category}
+        setCategory={setCategory}
         categories={skillGroups.map((g) => g.title)}
         label="packages"
       />
@@ -188,17 +190,17 @@ export function Packages({ open }: { open: NavigateApp }) {
           <div className="packages">
             {g.items.map((i) => {
               const related = projects.filter((p) =>
-                p.techStack.some((t) => t.toLowerCase() === i.toLowerCase()),
+                p.techStack.some(
+                  (t) => t.toLowerCase() === i.name.toLowerCase(),
+                ),
               );
               return (
-                <details key={i}>
+                <details key={i.name}>
                   <summary>
                     <Box size={15} />
-                    {i}
+                    {i.name}
                   </summary>
-                  <small>
-                    {g.title} · {g.note || "Portfolio skill"}
-                  </small>
+                  <small>{i.description || g.note || g.title}</small>
                   {related.map((p) => (
                     <button
                       className="linkbtn"
@@ -220,16 +222,16 @@ export function Packages({ open }: { open: NavigateApp }) {
   );
 }
 export function Projects({ id, open }: { id?: string; open: NavigateApp }) {
-  const [q, Q] = useState(""),
-    [cat, C] = useState("");
+  const [query, setQuery] = useState(""),
+    [category, setCategory] = useState("");
   const p = projects.find((p) => p.id === id);
   const filtered = projects.filter(
     (p) =>
-      (!cat || p.category === cat) &&
+      (!category || p.category === category) &&
       [p.title, p.tagline, ...p.techStack]
         .join(" ")
         .toLowerCase()
-        .includes(q.toLowerCase()),
+        .includes(query.toLowerCase()),
   );
   if (p)
     return (
@@ -269,10 +271,10 @@ export function Projects({ id, open }: { id?: string; open: NavigateApp }) {
       {id && <p>This project is no longer listed.</p>}
       <Filters
         label="projects or technologies"
-        query={q}
-        setQuery={Q}
-        category={cat}
-        setCategory={C}
+        query={query}
+        setQuery={setQuery}
+        category={category}
+        setCategory={setCategory}
         categories={[...new Set(projects.map((p) => p.category))]}
       />
       <div className="tiles">
@@ -296,16 +298,21 @@ interface Repo {
   files: { name: string; type: string; html_url: string }[];
 }
 function Preview({ p }: { p: Project }) {
-  const [mode, M] = useState(p.links.demo ? "website" : "repository"),
-    [loaded, L] = useState(false),
-    [rev, R] = useState(0),
-    [repo, S] = useState<Repo | null>(null),
-    [error, E] = useState(false),
-    [expanded, X] = useState(false);
+  const [mode, setMode] = useState(p.links.demo ? "website" : "repository"),
+    [loaded, setLoaded] = useState(false),
+    [revision, setRevision] = useState(0),
+    [repo, setRepository] = useState<Repo | null>(null),
+    [error, setError] = useState(false),
+    [expanded, setExpanded] = useState(false),
+    [frameReady, setFrameReady] = useState(false);
   const url = mode === "website" ? p.links.demo : p.links.github;
   useEffect(() => {
     if (!loaded || mode !== "repository" || !url) return;
     const abort = new AbortController();
+    const timer = window.setTimeout(() => {
+      abort.abort();
+      setError(true);
+    }, 15000);
     const fetchJson = async (path: string) => {
       const r = await fetch(
         "https://api.github.com/repos" +
@@ -319,18 +326,32 @@ function Preview({ p }: { p: Project }) {
     Promise.all([fetchJson(""), fetchJson("/contents")])
       .then(([meta, files]) => {
         if (!abort.signal.aborted)
-          S({ description: meta.description, language: meta.language, files });
+          setRepository({
+            description: meta.description,
+            language: meta.language,
+            files,
+          });
       })
       .catch(() => {
-        if (!abort.signal.aborted) E(true);
-      });
-    return () => abort.abort();
-  }, [loaded, mode, rev, url]);
+        if (!abort.signal.aborted) setError(true);
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [loaded, mode, revision, url]);
+  useEffect(() => {
+    if (!loaded || mode !== "website" || frameReady) return;
+    const timer = window.setTimeout(() => setError(true), 15000);
+    return () => window.clearTimeout(timer);
+  }, [loaded, mode, frameReady, revision]);
   if (!url) return null;
   function reset() {
-    E(false);
-    S(null);
-    R((n) => n + 1);
+    setFrameReady(false);
+    setError(false);
+    setRepository(null);
+    setRevision((n) => n + 1);
   }
   return (
     <section className={"preview " + (expanded ? "expanded" : "")}>
@@ -342,8 +363,8 @@ function Preview({ p }: { p: Project }) {
               key={String(m)}
               aria-pressed={mode === m}
               onClick={() => {
-                M(String(m));
-                L(false);
+                setMode(String(m));
+                setLoaded(false);
                 reset();
               }}
             >
@@ -353,7 +374,7 @@ function Preview({ p }: { p: Project }) {
       </div>
       <small className="address">{url}</small>
       {!loaded ? (
-        <button className="action" onClick={() => L(true)}>
+        <button className="action" onClick={() => setLoaded(true)}>
           Load preview
         </button>
       ) : (
@@ -362,19 +383,23 @@ function Preview({ p }: { p: Project }) {
             <button onClick={reset} aria-label="Refresh preview">
               <RotateCw size={15} />
             </button>
-            <button onClick={() => X(!expanded)}>
+            <button onClick={() => setExpanded(!expanded)}>
               {expanded ? "Collapse" : "Expand"}
             </button>
           </div>
           {mode === "website" && !error ? (
-            <iframe
-              key={rev}
-              title={p.title + " live preview"}
-              src={url}
-              sandbox="allow-scripts allow-forms allow-same-origin"
-              referrerPolicy="no-referrer"
-              onError={() => E(true)}
-            />
+            <>
+              {!frameReady && <p role="status">Loading website…</p>}
+              <iframe
+                onLoad={() => setFrameReady(true)}
+                key={revision}
+                title={p.title + " live preview"}
+                src={url}
+                sandbox="allow-scripts allow-forms allow-same-origin"
+                referrerPolicy="no-referrer"
+                onError={() => setError(true)}
+              />
+            </>
           ) : error ? (
             <p>Preview unavailable.</p>
           ) : repo ? (
@@ -400,10 +425,9 @@ function Preview({ p }: { p: Project }) {
         </>
       )}
       {loaded && mode === "website" && (
-        <small>
-          Some sites restrict embedded viewing. Open the website directly if the
-          preview is unavailable.
-        </small>
+        <button className="linkbtn" onClick={() => setLoaded(false)}>
+          Hide embedded preview
+        </button>
       )}
       <a href={url} target="_blank" rel="noreferrer">
         Open {mode} <ExternalLink size={13} />
@@ -418,17 +442,17 @@ export function Network({
   initial: string;
   consumed: () => void;
 }) {
-  const [id, I] = useState(""),
-    [subject, S] = useState(""),
-    [body, B] = useState(""),
-    [ready, R] = useState("");
+  const [id, setContactId] = useState(""),
+    [subject, setSubject] = useState(""),
+    [body, setBody] = useState(""),
+    [ready, setStatus] = useState("");
   const dialog = useRef<HTMLDialogElement>(null),
     c = contacts.find((c) => c.id === id);
   useEffect(() => {
     if (initial) {
-      I(initial);
-      S("");
-      B("");
+      setContactId(initial);
+      setSubject("");
+      setBody("");
       consumed();
     }
   }, [initial, consumed]);
@@ -445,9 +469,9 @@ export function Network({
           key={c.id}
           className="networkrow"
           onClick={() => {
-            I(c.id);
-            S("");
-            B("");
+            setContactId(c.id);
+            setSubject("");
+            setBody("");
           }}
         >
           <Wifi />
@@ -465,7 +489,7 @@ export function Network({
       <dialog
         aria-label="Contact connection"
         ref={dialog}
-        onClose={() => I("")}
+        onClose={() => setContactId("")}
       >
         {c && (
           <>
@@ -483,9 +507,9 @@ export function Network({
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(c.url);
-                      R("Email address copied.");
+                      setStatus("Email address copied.");
                     } catch {
-                      R("Select the address to copy it.");
+                      setStatus("Select the address to copy it.");
                     }
                   }}
                 >
@@ -494,11 +518,17 @@ export function Network({
                 <p role="status">{ready}</p>
                 <label>
                   Subject
-                  <input value={subject} onChange={(e) => S(e.target.value)} />
+                  <input
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                  />
                 </label>
                 <label>
                   Message
-                  <textarea value={body} onChange={(e) => B(e.target.value)} />
+                  <textarea
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                  />
                 </label>
               </>
             )}
@@ -519,7 +549,7 @@ export function Network({
                     : c.url
                 }
                 onClick={() => {
-                  R(c.label + " connection ready.");
+                  setStatus(c.label + " connection ready.");
                   close();
                 }}
               >

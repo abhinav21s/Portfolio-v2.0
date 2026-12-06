@@ -18,7 +18,7 @@ export const slug = (s: string) =>
 const files: Record<string, string> = {
   "/about.txt": [profile.name, profile.title, ...profile.bio].join("\n\n"),
   "/skills/packages.txt": skillGroups
-    .map((g) => g.title + ": " + g.items.join(", "))
+    .map((g) => g.title + ": " + g.items.map((skill) => skill.name).join(", "))
     .join("\n"),
 };
 if (profile.education.length)
@@ -101,7 +101,7 @@ export default function Terminal({
   const host = useRef<HTMLDivElement>(null),
     term = useRef<Xterm | null>(null),
     input = useRef<HTMLInputElement>(null);
-  const [line, L] = useState(""),
+  const [line, setLine] = useState(""),
     [screenText, announce] = useState("");
   const idx = useRef(0),
     cwd = useOS((s) => s.cwd);
@@ -151,7 +151,7 @@ export default function Terminal({
     const history = [...useOS.getState().history, raw].slice(-200);
     useOS.setState({ history });
     idx.current = history.length;
-    L("");
+    setLine("");
     const safe = (v: string) => v.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, "");
     t?.writeln("\x1b[38;5;209mguest:" + safe(cwd) + " $\x1b[0m " + safe(raw));
     let out = "";
@@ -267,7 +267,7 @@ export default function Terminal({
           spellCheck={false}
           ref={input}
           value={line}
-          onChange={(e) => L(e.target.value)}
+          onChange={(e) => setLine(e.target.value)}
           onKeyDown={(e) => {
             const { history } = useOS.getState();
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -276,7 +276,7 @@ export default function Terminal({
                 history.length,
                 Math.max(0, idx.current + (e.key === "ArrowUp" ? -1 : 1)),
               );
-              L(history[idx.current] || "");
+              setLine(history[idx.current] || "");
             }
             if (e.key === "Tab" && !e.shiftKey && line) {
               const parts = line.split(" "),
@@ -289,7 +289,7 @@ export default function Terminal({
               const hit = options.find((n) => n.startsWith(last) && n !== last);
               if (hit) {
                 e.preventDefault();
-                L([...parts, hit].join(" "));
+                setLine([...parts, hit].join(" "));
               }
             }
           }}

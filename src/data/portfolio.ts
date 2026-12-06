@@ -13,7 +13,7 @@ export const profile: Profile = {
   title: "Full Stack Developer",
   tagline: "Building reliable, scalable systems from backend to blockchain.",
   location: "Bengaluru, India",
-  photo: "/profile1.png",
+  photo: "/profile.webp",
   bio: [
     "I am a Full Stack Developer with a strong focus on backend systems and modern web technologies. I design and develop secure, scalable, and high-performance applications from end to end.",
     "My journey into engineering was shaped by my background as a state-level athlete and former school house captain. The discipline, consistency, and attention to detail I learned on the track continue to influence how I approach system design and problem-solving.",
@@ -225,48 +225,114 @@ export const skillGroups: SkillGroup[] = [
   {
     title: "Backend",
     items: [
-      "Node.js",
-      "Express.js",
-      "PostgreSQL",
-      "MongoDB",
-      "MySQL",
-      "REST APIs",
-      "JWT Authentication",
-      "Supabase",
-      "Caching & Indexing",
+      {
+        name: "Node.js",
+        description: "JavaScript runtime for backend services.",
+      },
+      {
+        name: "Express.js",
+        description: "Routing and middleware for HTTP APIs.",
+      },
+      {
+        name: "PostgreSQL",
+        description: "Relational data storage and SQL queries.",
+      },
+      {
+        name: "MongoDB",
+        description: "Document-oriented application storage.",
+      },
+      {
+        name: "MySQL",
+        description: "Relational storage for structured application data.",
+      },
+      {
+        name: "REST APIs",
+        description: "HTTP interfaces between clients and services.",
+      },
+      {
+        name: "JWT Authentication",
+        description: "Token-based authentication for application sessions.",
+      },
+      {
+        name: "Supabase",
+        description: "Hosted database and backend services.",
+      },
+      {
+        name: "Caching & Indexing",
+        description: "Query optimization and efficient data retrieval.",
+      },
     ],
   },
   {
     title: "Frontend",
     items: [
-      "React",
-      "JavaScript",
-      "Tailwind CSS",
-      "HTML5 & CSS3",
-      "Responsive Design",
+      { name: "React", description: "Component-based application interfaces." },
+      {
+        name: "JavaScript",
+        description: "Client and server application logic.",
+      },
+      {
+        name: "Tailwind CSS",
+        description: "Utility classes for responsive interfaces.",
+      },
+      {
+        name: "HTML5 & CSS3",
+        description: "Semantic page structure and stylesheet design.",
+      },
+      {
+        name: "Responsive Design",
+        description: "Layouts that adapt to screen size and input.",
+      },
     ],
   },
   {
     title: "Blockchain & Web3",
     items: [
-      "Smart Contracts",
-      "Solidity",
-      "Solana Concepts",
-      "Token Creation",
-      "Web3.js",
-      "Merkle Trees",
+      { name: "Smart Contracts", description: "On-chain application logic." },
+      {
+        name: "Solidity",
+        description: "Contract development for EVM networks.",
+      },
+      {
+        name: "Solana Concepts",
+        description: "Solana accounts, programs and transactions.",
+      },
+      {
+        name: "Token Creation",
+        description: "Issuing and managing digital tokens.",
+      },
+      {
+        name: "Web3.js",
+        description: "JavaScript interfaces for blockchain applications.",
+      },
+      {
+        name: "Merkle Trees",
+        description: "Hash-based verification of structured data.",
+      },
     ],
     note: "Actively learning and building projects",
   },
   {
     title: "Tools & Others",
     items: [
-      "Git & GitHub",
-      "Postman",
-      "Docker",
-      "Vercel, Render, Hostinger",
-      "Linux (WSL)",
-      "VS Code",
+      {
+        name: "Git & GitHub",
+        description: "Version control and repository collaboration.",
+      },
+      { name: "Postman", description: "API request development and testing." },
+      {
+        name: "Docker",
+        description: "Containerized development and deployment.",
+      },
+      {
+        name: "Vercel, Render, Hostinger",
+        description: "Hosting and deployment for web applications.",
+      },
+      {
+        name: "Linux (WSL)",
+        description: "Linux development environment on Windows.",
+      },
+      { name: "VS Code", description: "Code editing and local development." },
     ],
   },
 ];

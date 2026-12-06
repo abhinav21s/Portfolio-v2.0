@@ -102,3 +102,55 @@ test("mobile contacts, preferences and direct links", async ({ page }) => {
     page.getByRole("region", { name: "Settings", exact: true }),
   ).toBeInViewport();
 });
+
+test("project previews load on request and recover from an unavailable repository", async ({
+  page,
+}) => {
+  const project = projects.find((p) => p.links.github && p.links.demo)!;
+  let requests = 0;
+  let available = false;
+  await page.route("https://api.github.com/repos/**", (route) => {
+    requests++;
+    return route.fulfill({
+      status: available ? 200 : 503,
+      json: route.request().url().endsWith("/contents")
+        ? [{ name: "README.md", type: "file", html_url: project.links.github }]
+        : { description: project.description, language: "JavaScript" },
+    });
+  });
+  await page.goto("/projects/" + project.id);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: "Source code" }).click();
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Load preview" }).click();
+  await expect(
+    page.getByText("Preview unavailable.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open repository" }),
+  ).toHaveAttribute("href", project.links.github!);
+  available = true;
+  await page.getByRole("button", { name: "Refresh preview" }).click();
+  await expect(page.getByRole("link", { name: "README.md" })).toBeVisible();
+  await page.getByRole("button", { name: "All projects", exact: true }).click();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: project.title }),
+  ).toBeVisible();
+});
+
+test("standby and desktop layout render within the viewport", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /power on/i }).waitFor();
+  await page.screenshot({ path: testInfo.outputPath("standby.png") });
+  await page.getByRole("button", { name: "Skip to desktop" }).click();
+  await expect(
+    page.getByRole("button", { name: "System Info", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("desktop.png") });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

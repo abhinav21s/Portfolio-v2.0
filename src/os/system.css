@@ -330,7 +330,7 @@ kbd {
   color: #bbb;
 }
 .desktop .terrain {
-  height: 65%;
+  height: 52%;
 }
 .sysbar {
   position: relative;
@@ -1152,4 +1152,8 @@ dialog label {
   .window {
     height: 100%;
   }
+}
+
+.intro.power {
+  animation: none;
 }

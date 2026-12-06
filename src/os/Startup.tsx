@@ -97,7 +97,7 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
           )}
         </div>
       </header>
-      <div className="intro" key={phase}>
+      <div className={"intro " + phase} key={phase}>
         {phase === "power" ? (
           <>
             <div className="eyebrow">
