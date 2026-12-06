@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Terminal as Xterm } from "@xterm/xterm";
-import { ChevronRight, CornerDownLeft, Folder } from "lucide-react";
+import {
+  ChevronRight,
+  CornerDownLeft,
+  Folder,
+  SquareTerminal,
+  History,
+  Eraser,
+} from "lucide-react";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import {
@@ -133,6 +140,8 @@ export default function Terminal({
     input = useRef<HTMLInputElement>(null);
   const [line, setLine] = useState(""),
     [screenText, announce] = useState("");
+  const historyMenu = useRef<HTMLDetailsElement>(null);
+  const history = useOS((s) => s.history);
   const idx = useRef(0),
     cwd = useOS((s) => s.cwd);
   useEffect(() => {
@@ -141,6 +150,7 @@ export default function Terminal({
       convertEol: true,
       screenReaderMode: true,
       fontSize: 13,
+      lineHeight: 1.22,
       theme: {
         background: "#111512",
         foreground: "#e6e8df",
@@ -276,80 +286,147 @@ export default function Terminal({
   }
   return (
     <section className="shell">
+      <header className="shell-bar">
+        <div className="shell-identity">
+          <span>
+            <SquareTerminal size={20} />
+          </span>
+          <div>
+            <strong>Portfolio shell</strong>
+            <small>guest@abhinav</small>
+          </div>
+        </div>
+        <div className="shell-tools">
+          <details
+            className="shell-history"
+            ref={historyMenu}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && historyMenu.current?.open) {
+                e.stopPropagation();
+                historyMenu.current.open = false;
+                historyMenu.current.querySelector("summary")?.focus();
+              }
+            }}
+            onBlur={(e) => {
+              if (
+                !e.currentTarget.contains(e.relatedTarget) &&
+                historyMenu.current
+              )
+                historyMenu.current.open = false;
+            }}
+          >
+            <summary>
+              <History size={15} /> History
+            </summary>
+            <div className="shell-history-menu" aria-label="Recent commands">
+              {history.length ? (
+                [...new Set([...history].reverse())]
+                  .slice(0, 15)
+                  .map((command) => (
+                    <button
+                      key={command}
+                      onClick={() => {
+                        setLine(command);
+                        idx.current = history.length;
+                        if (historyMenu.current)
+                          historyMenu.current.open = false;
+                        input.current?.focus();
+                      }}
+                    >
+                      {command}
+                    </button>
+                  ))
+              ) : (
+                <small>No commands yet.</small>
+              )}
+            </div>
+          </details>
+          <button
+            aria-label="Clear terminal output"
+            title="Clear output"
+            onClick={() => run("clear")}
+          >
+            <Eraser size={16} />
+          </button>
+        </div>
+      </header>
       <div className="termout" ref={host} />
       <span className="sr-only" role="status">
         {screenText}
       </span>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(line);
-        }}
-      >
-        <div className="command-context">
-          <span>guest@abhinav</span>
-          <span>
-            <Folder size={12} /> ~{cwd === "/" ? "" : cwd}
-          </span>
-        </div>
-        <div className="command-line">
-          <label htmlFor="command" aria-label="Command prompt">
-            <ChevronRight size={19} />
-          </label>
-          <input
-            placeholder="Type a command…"
-            id="command"
-            aria-label="Terminal command"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            ref={input}
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            onKeyDown={(e) => {
-              const { history } = useOS.getState();
-              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                e.preventDefault();
-                idx.current = Math.min(
-                  history.length,
-                  Math.max(0, idx.current + (e.key === "ArrowUp" ? -1 : 1)),
-                );
-                setLine(history[idx.current] || "");
-              }
-              if (e.key === "Tab" && !e.shiftKey && line) {
-                const parts = line.split(" "),
-                  last = parts.pop() || "";
-                const options = parts.length
-                  ? parts[0] === "open"
-                    ? [...ids, ...projects.map((p) => slug(p.title))]
-                    : children(cwd)
-                  : commands;
-                const hit = options.find(
-                  (n) => n.startsWith(last) && n !== last,
-                );
-                if (hit) {
+      <footer className="shell-console">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(line);
+          }}
+        >
+          <div className="command-context">
+            <span>Working directory</span>
+            <span>
+              <Folder size={12} /> ~{cwd === "/" ? "" : cwd}
+            </span>
+          </div>
+          <div className="command-line">
+            <label htmlFor="command" aria-label="Command prompt">
+              <ChevronRight size={19} />
+            </label>
+            <input
+              placeholder="Type a command…"
+              id="command"
+              aria-label="Terminal command"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              ref={input}
+              value={line}
+              onChange={(e) => setLine(e.target.value)}
+              onKeyDown={(e) => {
+                const { history } = useOS.getState();
+                if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                   e.preventDefault();
-                  setLine([...parts, hit].join(" "));
+                  idx.current = Math.min(
+                    history.length,
+                    Math.max(0, idx.current + (e.key === "ArrowUp" ? -1 : 1)),
+                  );
+                  setLine(history[idx.current] || "");
                 }
-              }
-            }}
-          />
-          <button
-            type="submit"
-            aria-label="Run command"
-            disabled={!line.trim()}
-          >
-            Run <CornerDownLeft size={14} />
-          </button>
+                if (e.key === "Tab" && !e.shiftKey && line) {
+                  const parts = line.split(" "),
+                    last = parts.pop() || "";
+                  const options = parts.length
+                    ? parts[0] === "open"
+                      ? [...ids, ...projects.map((p) => slug(p.title))]
+                      : children(cwd)
+                    : commands;
+                  const hit = options.find(
+                    (n) => n.startsWith(last) && n !== last,
+                  );
+                  if (hit) {
+                    e.preventDefault();
+                    setLine([...parts, hit].join(" "));
+                  }
+                }
+              }}
+            />
+            <button
+              type="submit"
+              aria-label="Run command"
+              disabled={!line.trim()}
+            >
+              Run <CornerDownLeft size={14} />
+            </button>
+          </div>
+        </form>
+        <div className="suggest">
+          <small>Shortcuts</small>
+          {["help", "ls", "projects", "neofetch"].map((s) => (
+            <button key={s} onClick={() => run(s)}>
+              {s}
+            </button>
+          ))}
         </div>
-      </form>
-      <div className="suggest">
-        {["help", "ls", "projects", "neofetch"].map((s) => (
-          <button key={s} onClick={() => run(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
+      </footer>
     </section>
   );
 }

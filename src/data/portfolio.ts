@@ -10,18 +10,25 @@ import type {
 
 export const profile: Profile = {
   name: "Abhinav Sharma",
-  title: "Full Stack Developer",
-  tagline: "Building reliable, scalable systems from backend to blockchain.",
+  title: "Software Developer & Engineer",
+  tagline: "Building reliable software through thoughtful engineering and continuous exploration.",
   location: "Bengaluru, India",
   photo: "/profile.webp",
   bio: [
-    "I am a Full Stack Developer with a strong focus on backend systems and modern web technologies. I design and develop secure, scalable, and high-performance applications from end to end.",
-    "My journey into engineering was shaped by my background as a state-level athlete and former school house captain. The discipline, consistency, and attention to detail I learned on the track continue to influence how I approach system design and problem-solving.",
-    "Currently, I build production-grade full stack applications while actively learning and working on Web3 projects, including smart contracts and decentralized applications. I strive to create systems that are not only functional but also clean, verifiable, and resilient.",
-    "When I’m not coding, you’ll find me cooking, swimming, or experimenting with fashion and design — activities that help me stay balanced and maintain sharp focus.",
+    "I am a Software Developer passionate about building reliable, scalable, and well-engineered applications. My interests span full stack development, backend engineering, and Web3, with a focus on clean code and meaningful problem-solving.",
+
+    "I enjoy exploring how software works beyond the application layer. Currently, I am learning systems programming with Rust, exploring memory management, concurrency, asynchronous programming, and high-performance software.",
+
+    "As a former state-level athlete and school house captain, I bring discipline, consistency, leadership, and attention to detail to my approach to engineering. I believe in continuous learning and making thoughtful engineering decisions.",
+
+    "Beyond coding, I enjoy cooking, swimming, and exploring fashion and design — interests that fuel my creativity and bring fresh perspectives to my work.",
   ],
   education: [],
-  interests: ["Backend engineering", "Full stack development", "Web3"],
+  interests: [
+    "Full Stack Development",
+    "Systems Programming",
+    "Blockchain & Web3",
+  ],
 };
 
 export const contacts: Contact[] = [
@@ -432,6 +439,38 @@ export const skillGroups: SkillGroup[] = [
 
 export const experience: Role[] = [
   {
+    id: "exp-003",
+    title: "Full Stack Developer",
+    company: "Leela Hospitals",
+    period: "July 2026 – Present",
+    type: "Freelance / Contract",
+    location: "Remote",
+    description:
+      "Building a multi-tenant hospital management platform end to end, working with a team through pull requests and code reviews.",
+    achievements: [
+      "Designed an isolated mega-admin app with TOTP 2FA that never touches clinical data directly",
+      "Built six-role RBAC with tenant isolation, patient admission, OPD–IPD transfer and discharge, and soft delete with restore",
+      "Implemented tamper-evident audit logging using SHA-256 hash chaining",
+      "Added JWT authentication with revocation, rate limiting, and secure file uploads",
+      "Used server-side pagination with Redis caching to keep large record lists fast",
+    ],
+  },
+  {
+    id: "exp-002",
+    title: "Software Developer Apprentice",
+    company: "Commonwealth Bank of Australia",
+    period: "July 2026 – January 2027",
+    type: "Apprenticeship",
+    location: "Bengaluru",
+    description:
+      "Completing a structured apprenticeship covering React development, applied AI, cloud infrastructure, and server-side fundamentals.",
+    achievements: [
+      "Built a patient management mini project with website and staff booking, receptionist check in, and a live doctor queue",
+      "Created an admin panel with role-based access where only admins can create users",
+      "Strengthened core coding fundamentals alongside cloud, server, and AI training modules",
+    ],
+  },
+  {
     id: "exp-001",
     title: "Full Stack Developer",
     company: "Leela Hospitals",
@@ -441,9 +480,9 @@ export const experience: Role[] = [
     description:
       "Developed and optimized the official website for Leela Hospitals using the MERN stack.",
     achievements: [
+      "Cut average API response time from 5.5s to 1.1s (nearly 5x) with pagination, server-side caching, and database indexing",
       "Built a Reviews & Testimonials section by integrating curated Google Reviews data",
       "Implemented a privacy policy consent flow with checkbox validation and dynamic policy display",
-      "Improved API performance by implementing pagination, caching, and database indexing",
       "Successfully deployed the application on Vercel and Hostinger with custom domain integration",
     ],
   },

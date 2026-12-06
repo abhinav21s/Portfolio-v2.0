@@ -170,52 +170,78 @@ export function Packages({ open }: { open: NavigateApp }) {
       ),
     }))
     .filter((g) => g.items.length);
+  const count = groups.reduce((sum, group) => sum + group.items.length, 0);
   return (
-    <article className="page">
-      <h2>Technical skills</h2>
+    <article className="page package-catalog">
+      <header className="catalog-title">
+        <span className="catalog-symbol">
+          <Box size={24} />
+        </span>
+        <div>
+          <h2>Technical skills</h2>
+          <small>
+            {count} {count === 1 ? "package" : "packages"} · {groups.length}{" "}
+            {groups.length === 1 ? "category" : "categories"}
+          </small>
+        </div>
+      </header>
       <Filters
         query={query}
         setQuery={setQuery}
         category={category}
         setCategory={setCategory}
-        categories={skillGroups.map((g) => g.title)}
+        categories={skillGroups.map((group) => group.title)}
         label="packages"
       />
-      {groups.map((g) => (
-        <section key={g.title}>
-          <h3>{g.title}</h3>
-          {g.note && <p>{g.note}</p>}
-          <div className="packages">
-            {g.items.map((i) => {
-              const related = projects.filter((p) =>
-                p.techStack.some(
-                  (t) => t.toLowerCase() === i.name.toLowerCase(),
+      {groups.map((group) => (
+        <section
+          key={group.title}
+          aria-label={group.title}
+          className="package-group"
+        >
+          <header>
+            <h3>{group.title}</h3>
+            <span aria-label={group.items.length + " packages"}>
+              {group.items.length}
+            </span>
+          </header>
+          {group.note && <p className="package-note">{group.note}</p>}
+          <ul className="package-list">
+            {group.items.map((skill) => {
+              const related = projects.filter((project) =>
+                project.techStack.some(
+                  (tech) => tech.toLowerCase() === skill.name.toLowerCase(),
                 ),
               );
               return (
-                <details key={i.name}>
-                  <summary>
-                    <Box size={15} />
-                    {i.name}
-                  </summary>
-                  <small>{i.description || g.note || g.title}</small>
-                  {related.map((p) => (
-                    <button
-                      className="linkbtn"
-                      key={p.id}
-                      onClick={() => open("projects", p.id)}
-                    >
-                      {p.title}
-                      <ArrowUpRight size={13} />
-                    </button>
-                  ))}
-                </details>
+                <li key={skill.name} className="package-row">
+                  <strong>{skill.name}</strong>
+                  <div>
+                    {skill.description && <p>{skill.description}</p>}
+                    {related.length > 0 && (
+                      <details className="package-projects">
+                        <summary>
+                          {related.length} related{" "}
+                          {related.length === 1 ? "project" : "projects"}
+                        </summary>
+                        {related.map((project) => (
+                          <button
+                            key={project.id}
+                            onClick={() => open("projects", project.id)}
+                          >
+                            {project.title} <ArrowUpRight size={13} />
+                          </button>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
       ))}
-      {!groups.length && <p>No matching packages.</p>}
+      {!count && <p>No matching packages.</p>}
     </article>
   );
 }

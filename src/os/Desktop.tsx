@@ -471,9 +471,12 @@ export default function Desktop() {
           (prefs.large ? " large" : "")
         }
       >
-        {phase !== "desktop" ? (
-          <Startup now={now} enter={enter} />
-        ) : (
+        <AnimatePresence initial={false}>
+          {phase !== "desktop" && (
+            <Startup key="startup" now={now} phase={phase} enter={enter} />
+          )}
+        </AnimatePresence>
+        {phase === "desktop" && (
           <main className={"desktop" + (frontWindow?.max ? " fullscreen" : "")}>
             <Terrain />
             <header className="sysbar">

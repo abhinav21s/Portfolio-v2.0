@@ -722,8 +722,7 @@ dialog textarea {
   width: 100%;
   background: transparent;
 }
-.tiles,
-.packages {
+.tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
   gap: 10px;
@@ -891,20 +890,230 @@ dialog label {
 .connection {
   animation: appear 0.25s ease;
 }
+.package-catalog .catalog-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.catalog-symbol {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--raised);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.catalog-title h2 {
+  margin: 0 0 4px;
+}
+.package-group {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.package-group > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  background: var(--raised);
+  border-bottom: 1px solid var(--line);
+}
+.package-group > header h3 {
+  font-size: 1em;
+  margin: 0;
+}
+.package-group > header span {
+  color: var(--muted);
+  font:
+    12px Consolas,
+    monospace;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.package-catalog .package-note {
+  margin: 10px 16px;
+  font-size: 0.86em;
+}
+.package-catalog .package-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.package-row {
+  display: grid;
+  grid-template-columns: minmax(95px, 0.7fr) minmax(0, 1.8fr);
+  gap: 16px;
+  padding: 13px 16px;
+  font-size: 0.92em;
+}
+.package-row + .package-row {
+  border-top: 1px solid var(--line);
+}
+.package-row strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.package-row p {
+  margin: 0;
+}
+.package-row .package-projects {
+  border: 0;
+  padding: 0;
+  margin-top: 4px;
+  font-size: 0.9em;
+}
+.package-projects summary {
+  color: var(--accent);
+  width: fit-content;
+}
+.package-projects button {
+  display: block;
+  text-align: left;
+  margin-top: 5px;
+  color: var(--text);
+}
+.package-projects button:hover {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .package-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
 .shell {
   background: #111512;
   color: #e6e8df;
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 15px;
+  --shell-line: #384037;
+  padding: 0;
+}
+.shell-bar,
+.shell-identity,
+.shell-tools,
+.shell-tools > button,
+.shell-history summary {
+  display: flex;
+  align-items: center;
+}
+.shell-bar {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #191e19;
+  border-bottom: 1px solid var(--shell-line);
+}
+.shell-identity,
+.shell-tools {
+  gap: 8px;
+}
+.shell-identity > span {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 8px;
+  color: #ffac78;
+  background: #30271f;
+}
+.shell-identity strong,
+.shell-identity small {
+  display: block;
+}
+.shell-identity strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.shell-identity small,
+.shell-tools {
+  font:
+    12px Consolas,
+    monospace;
+  color: #bfcbbe;
+}
+.shell-tools > button,
+.shell-history summary {
+  border: 1px solid var(--shell-line);
+  border-radius: 6px;
+  min-height: 32px;
+  padding: 5px 8px;
+  gap: 6px;
+  cursor: pointer;
+}
+.shell-history summary {
+  list-style: none;
+}
+.shell-history summary::-webkit-details-marker {
+  display: none;
+}
+.shell-history {
+  position: relative;
+}
+.shell-tools > button:hover,
+.shell-history summary:hover,
+.shell-history[open] summary {
+  color: #ffae78;
+  background: #252c25;
+}
+.shell-history-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  width: min(275px, 65vw);
+  max-height: 210px;
+  overflow: auto;
+  z-index: 4;
+  background: #202620;
+  border: 1px solid #485146;
+  border-radius: 8px;
+  box-shadow: 0 8px 25px #0005;
+  padding: 5px;
+}
+.shell-history-menu button,
+.shell-history-menu small {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+}
+.shell-history-menu button:hover,
+.shell-history-menu button:focus-visible {
+  background: #323b31;
+  color: #fff;
+}
+.shell-console {
+  background: #181d18;
+  border-top: 1px solid var(--shell-line);
+  padding: 10px 16px 12px;
+}
+.shell-console .suggest {
+  align-items: center;
+}
+.shell-console .suggest small {
+  color: #b0bbae;
+  font-size: 11px;
+  margin-right: 2px;
+}
+.shell-console .suggest button:hover {
+  border-color: #d8966a;
+  color: #ffbc91;
 }
 .termout {
+  margin: 14px 16px 8px;
   flex: 1;
   min-height: 0;
 }
 .shell form {
-  margin: 12px 0 8px;
+  margin: 0 0 8px;
   border: 1px solid #424a41;
   border-radius: 10px;
   background: linear-gradient(130deg, #212720, #191e19);
@@ -1227,8 +1436,12 @@ dialog label {
   .sysbar .tray button {
     padding: 4px;
   }
-  .shell {
-    padding: 9px;
+  .shell-bar,
+  .shell-console {
+    padding: 8px 10px;
+  }
+  .termout {
+    margin: 8px 10px;
   }
   .panel.calendar {
     width: min(310px, 92vw);
@@ -1308,8 +1521,22 @@ dialog label {
   color: #ffac77;
   animation: spin-check 650ms linear infinite;
 }
-.unlocking .intro {
-  animation: unlock-out 320ms ease-in both;
+.system {
+  position: relative;
+}
+.startup.leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.startup.leaving .intro {
+  animation: unlock-out 480ms cubic-bezier(0.22, 0.68, 0.25, 1) both;
+}
+.startup.leaving .startbar,
+.startup.leaving .startfoot {
+  opacity: 0;
+  transition: opacity 260ms ease-out;
 }
 .desktop > .workspace {
   animation: workspace-in 280ms ease-out both;
@@ -1336,7 +1563,7 @@ dialog label {
 @keyframes unlock-out {
   to {
     opacity: 0;
-    translate: 0 -18px;
+    translate: 0 -10px;
   }
 }
 @keyframes workspace-in {
@@ -1514,88 +1741,4 @@ dialog label {
   padding: 12px;
   border-radius: 6px;
   font-size: 0.85em;
-}
-
-/* A narrow scan across the wallpaper opens into the live desktop. */
-.startup,
-.desktop {
-  view-transition-name: portfolio-screen;
-}
-::view-transition-group(portfolio-screen) {
-  animation-duration: 580ms;
-}
-::view-transition-old(portfolio-screen) {
-  animation: session-recede 580ms cubic-bezier(0.3, 0, 0.2, 1) both;
-  mix-blend-mode: normal;
-}
-::view-transition-new(portfolio-screen) {
-  animation: session-reveal 580ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
-  mix-blend-mode: normal;
-}
-@keyframes session-recede {
-  to {
-    transform: scale(0.978);
-    filter: brightness(0.66);
-  }
-}
-@keyframes session-reveal {
-  0% {
-    clip-path: inset(52% 50% 48% 50%);
-    filter: sepia(0.55) brightness(1.25);
-  }
-  24% {
-    clip-path: inset(51.8% 0 47.8% 0);
-  }
-  100% {
-    clip-path: inset(0);
-    filter: none;
-  }
-}
-.unlocking::after {
-  content: "";
-  position: absolute;
-  inset: 52% 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #ffa568, transparent);
-  pointer-events: none;
-  animation: unlock-scan 320ms ease-out both;
-}
-@keyframes unlock-scan {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-:root:active-view-transition .desktop::after {
-  content: "";
-  position: absolute;
-  inset: 52% 0 auto;
-  z-index: 8;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #ff9f61 28%,
-    #ffd4ad 50%,
-    #ff9f61 72%,
-    transparent
-  );
-  box-shadow: 0 0 12px #ff924c80;
-  animation: horizon-light 580ms ease-out both;
-}
-@keyframes horizon-light {
-  0% {
-    opacity: 0;
-  }
-  18%,
-  30% {
-    opacity: 1;
-  }
-  70%,
-  100% {
-    opacity: 0;
-  }
 }
