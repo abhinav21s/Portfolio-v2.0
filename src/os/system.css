@@ -904,20 +904,75 @@ dialog label {
   min-height: 0;
 }
 .shell form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-top: 1px solid #383e38;
-  padding: 10px 0;
+  margin: 12px 0 8px;
+  border: 1px solid #424a41;
+  border-radius: 10px;
+  background: linear-gradient(130deg, #212720, #191e19);
+  box-shadow: inset 3px 0 #806249;
+  padding: 9px 10px 9px 14px;
   font:
     14px Consolas,
     monospace;
-  color: #ffab76;
 }
-.shell input {
-  background: transparent;
-  color: #eee;
+.shell form:focus-within {
+  border-color: #b97c52;
+  box-shadow:
+    inset 3px 0 #ff995e,
+    0 0 0 2px #ff995e12;
+}
+.command-context,
+.command-context span,
+.command-line,
+.command-line button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.command-context {
+  gap: 13px;
+  font-size: 11px;
+  color: #c6cbbf;
+}
+.command-context span:last-child {
+  color: #daa783;
+  overflow-wrap: anywhere;
+}
+.command-line {
+  margin-top: 4px;
+}
+.command-line label {
+  color: #ff995e;
+}
+.shell .command-line input {
   flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #f3f0e8;
+  padding: 6px 0;
+  border: 0;
+  outline: none;
+  caret-color: #ff995e;
+}
+.command-line input::placeholder {
+  color: #9ea69b;
+}
+.command-line button {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+  background: #ff995e;
+  color: #21170f;
+}
+.command-line button:disabled {
+  color: #a5aa9e;
+  background: #30372f;
+}
+@media (pointer: coarse) {
+  .command-line input,
+  .command-line button {
+    min-height: 44px;
+  }
 }
 .suggest button {
   background: #252a26;
@@ -1254,7 +1309,7 @@ dialog label {
   animation: spin-check 650ms linear infinite;
 }
 .unlocking .intro {
-  animation: unlock-out 210ms ease-in both;
+  animation: unlock-out 320ms ease-in both;
 }
 .desktop > .workspace {
   animation: workspace-in 280ms ease-out both;
@@ -1459,4 +1514,88 @@ dialog label {
   padding: 12px;
   border-radius: 6px;
   font-size: 0.85em;
+}
+
+/* A narrow scan across the wallpaper opens into the live desktop. */
+.startup,
+.desktop {
+  view-transition-name: portfolio-screen;
+}
+::view-transition-group(portfolio-screen) {
+  animation-duration: 580ms;
+}
+::view-transition-old(portfolio-screen) {
+  animation: session-recede 580ms cubic-bezier(0.3, 0, 0.2, 1) both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(portfolio-screen) {
+  animation: session-reveal 580ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  mix-blend-mode: normal;
+}
+@keyframes session-recede {
+  to {
+    transform: scale(0.978);
+    filter: brightness(0.66);
+  }
+}
+@keyframes session-reveal {
+  0% {
+    clip-path: inset(52% 50% 48% 50%);
+    filter: sepia(0.55) brightness(1.25);
+  }
+  24% {
+    clip-path: inset(51.8% 0 47.8% 0);
+  }
+  100% {
+    clip-path: inset(0);
+    filter: none;
+  }
+}
+.unlocking::after {
+  content: "";
+  position: absolute;
+  inset: 52% 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffa568, transparent);
+  pointer-events: none;
+  animation: unlock-scan 320ms ease-out both;
+}
+@keyframes unlock-scan {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+:root:active-view-transition .desktop::after {
+  content: "";
+  position: absolute;
+  inset: 52% 0 auto;
+  z-index: 8;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ff9f61 28%,
+    #ffd4ad 50%,
+    #ff9f61 72%,
+    transparent
+  );
+  box-shadow: 0 0 12px #ff924c80;
+  animation: horizon-light 580ms ease-out both;
+}
+@keyframes horizon-light {
+  0% {
+    opacity: 0;
+  }
+  18%,
+  30% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
 }

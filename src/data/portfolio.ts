@@ -382,14 +382,7 @@ export const skillGroups: SkillGroup[] = [
   {
     title: "Blockchain & Web3",
     items: [
-      {
-        name: "Solidity",
-        description: "Contract development for EVM networks.",
-      },
-      {
-        name: "Smart Contracts",
-        description: "On-chain application logic and token creation.",
-      },
+
       {
         name: "Solana Concepts",
         description: "Solana accounts, programs and transactions.",
@@ -399,9 +392,14 @@ export const skillGroups: SkillGroup[] = [
         description: "JavaScript interfaces for blockchain applications.",
       },
       {
-        name: "Merkle Trees",
-        description: "Hash-based verification of structured data.",
+        name: "Wagmi & Viem",
+        description: "Type safe React hooks and clients for EVM chain interaction.",
       },
+      {
+        name: "Reown AppKit",
+        description: "Wallet connection and sign in flows for dApps.",
+      },
+
     ],
     note: "Actively learning and building projects",
   },

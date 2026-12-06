@@ -9,6 +9,7 @@ import {
   Power,
   Wifi,
 } from "lucide-react";
+import { flushSync } from "react-dom";
 import { clock, useOS, chime } from "./model";
 import { profile } from "../data/portfolio";
 export function Brand() {
@@ -39,14 +40,19 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
   const [step, setStep] = useState(0);
   const swipe = useRef(0);
   const [unlocking, setUnlocking] = useState(false);
+  const unlockStarted = useRef(false);
   function unlock() {
+    if (unlockStarted.current) return;
+    unlockStarted.current = true;
     if (prefs.reduced || matchMedia("(prefers-reduced-motion: reduce)").matches)
       enter();
-    else setUnlocking(true);
+    else if (typeof document.startViewTransition === "function") {
+      document.startViewTransition(() => flushSync(enter));
+    } else setUnlocking(true);
   }
   useEffect(() => {
     if (!unlocking) return;
-    const timer = window.setTimeout(enter, 210);
+    const timer = window.setTimeout(enter, 320);
     return () => window.clearTimeout(timer);
   }, [unlocking, enter]);
   useEffect(() => {

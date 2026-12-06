@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Terminal as Xterm } from "@xterm/xterm";
+import { ChevronRight, CornerDownLeft, Folder } from "lucide-react";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import {
@@ -68,26 +69,55 @@ function resolve(cwd: string, arg: string) {
   }
   return "/" + out.join("/");
 }
-const commands = [
-  "help",
-  "whoami",
-  ...ids.filter((i) => i !== "terminal"),
-  "ls",
-  "cd",
-  "pwd",
-  "cat",
-  "open",
-  "tree",
-  "clear",
-  "history",
-  "date",
-  "neofetch",
-  "echo",
-  "exit",
-  "lock",
-  "reboot",
-  "shutdown",
+const helpEntries: [string, string][] = [
+  ["help", "Show this guide"],
+  ["whoami", "Introduce the owner"],
+  ...ids.map((id): [string, string] => [id, "Open " + apps[id].name]),
+  ["ls", "List directory contents"],
+  ["cd", "Change directory"],
+  ["pwd", "Show the current path"],
+  ["cat", "Read a file"],
+  ["tree", "Show the directory tree"],
+  ["open", "Open an app or project"],
+  ["history", "List previous commands"],
+  ["clear", "Clear the terminal"],
+  ["date", "Show local date and time"],
+  ["neofetch", "Show system information"],
+  ["echo", "Print text"],
+  ["exit", "Close the terminal"],
+  ["lock", "Lock the desktop"],
+  ["reboot", "Restart the system"],
+  ["shutdown", "Power off"],
 ];
+const commands = helpEntries.map(([name]) => name);
+
+function formatHelp(width: number) {
+  const commandWidth =
+    Math.max(...commands.map((name) => name.length), "COMMAND".length) + 2;
+  const cell = (command: string, description: string) =>
+    command.padEnd(commandWidth) + description;
+  const entries = helpEntries.map(([name, description]) =>
+    cell(name, description),
+  );
+  const cellWidth = Math.max(...entries.map((entry) => entry.length)) + 4;
+  const columns = width >= 2 * cellWidth - 4 ? 2 : 1;
+  const rowCount = Math.ceil(entries.length / columns);
+  const heading = cell("COMMAND", "DESCRIPTION");
+  const rows = [
+    columns === 2 ? heading.padEnd(cellWidth) + heading : heading,
+    "",
+  ];
+  for (let i = 0; i < rowCount; i++) {
+    const second = columns === 2 ? entries[i + rowCount] : undefined;
+    rows.push(second ? entries[i].padEnd(cellWidth) + second : entries[i]);
+  }
+  return [
+    ...rows,
+    "",
+    "Tab: complete   ↑ / ↓: history",
+    "Try: cd projects",
+  ].join("\n");
+}
 const ascii = "     /\\     \n    /  \\    \n   / /\\ \\   \n  /_/  \\_\\  ";
 export default function Terminal({
   open,
@@ -160,9 +190,7 @@ export default function Terminal({
     } else
       switch (cmd) {
         case "help":
-          out =
-            commands.join(" · ") +
-            "\nUse ls, cd <directory>, cat <file>, or open <app or project>. Tab completes names. ↑ / ↓ recall commands.";
+          out = formatHelp(t?.cols ?? 80);
           break;
         case "whoami":
           out = profile.name + " · " + profile.title + "\n" + profile.tagline;
@@ -258,42 +286,62 @@ export default function Terminal({
           run(line);
         }}
       >
-        <label htmlFor="command">guest:~{cwd === "/" ? "" : cwd} $</label>
-        <input
-          id="command"
-          aria-label="Terminal command"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          ref={input}
-          value={line}
-          onChange={(e) => setLine(e.target.value)}
-          onKeyDown={(e) => {
-            const { history } = useOS.getState();
-            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-              e.preventDefault();
-              idx.current = Math.min(
-                history.length,
-                Math.max(0, idx.current + (e.key === "ArrowUp" ? -1 : 1)),
-              );
-              setLine(history[idx.current] || "");
-            }
-            if (e.key === "Tab" && !e.shiftKey && line) {
-              const parts = line.split(" "),
-                last = parts.pop() || "";
-              const options = parts.length
-                ? parts[0] === "open"
-                  ? [...ids, ...projects.map((p) => slug(p.title))]
-                  : children(cwd)
-                : commands;
-              const hit = options.find((n) => n.startsWith(last) && n !== last);
-              if (hit) {
+        <div className="command-context">
+          <span>guest@abhinav</span>
+          <span>
+            <Folder size={12} /> ~{cwd === "/" ? "" : cwd}
+          </span>
+        </div>
+        <div className="command-line">
+          <label htmlFor="command" aria-label="Command prompt">
+            <ChevronRight size={19} />
+          </label>
+          <input
+            placeholder="Type a command…"
+            id="command"
+            aria-label="Terminal command"
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            ref={input}
+            value={line}
+            onChange={(e) => setLine(e.target.value)}
+            onKeyDown={(e) => {
+              const { history } = useOS.getState();
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 e.preventDefault();
-                setLine([...parts, hit].join(" "));
+                idx.current = Math.min(
+                  history.length,
+                  Math.max(0, idx.current + (e.key === "ArrowUp" ? -1 : 1)),
+                );
+                setLine(history[idx.current] || "");
               }
-            }
-          }}
-        />
+              if (e.key === "Tab" && !e.shiftKey && line) {
+                const parts = line.split(" "),
+                  last = parts.pop() || "";
+                const options = parts.length
+                  ? parts[0] === "open"
+                    ? [...ids, ...projects.map((p) => slug(p.title))]
+                    : children(cwd)
+                  : commands;
+                const hit = options.find(
+                  (n) => n.startsWith(last) && n !== last,
+                );
+                if (hit) {
+                  e.preventDefault();
+                  setLine([...parts, hit].join(" "));
+                }
+              }
+            }}
+          />
+          <button
+            type="submit"
+            aria-label="Run command"
+            disabled={!line.trim()}
+          >
+            Run <CornerDownLeft size={14} />
+          </button>
+        </div>
       </form>
       <div className="suggest">
         {["help", "ls", "projects", "neofetch"].map((s) => (

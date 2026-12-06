@@ -106,6 +106,17 @@ test("terminal filesystem, launcher search and all portfolio routes", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/terminal");
   const input = page.getByRole("textbox", { name: "Terminal command" });
+  await input.fill("help");
+  await page.getByRole("button", { name: "Run command" }).click();
+  const output = page.locator(".shell [role=status]");
+  await expect(output).toContainText("DESCRIPTION");
+  const guide = (await output.textContent())!;
+  expect(
+    guide
+      .split("\n")
+      .some((row) => row.startsWith("help") && row.includes("Show this guide")),
+  ).toBe(true);
+  await expect(input).toBeFocused();
   await input.fill("cd projects");
   await input.press("Enter");
   await input.fill("ls");
@@ -299,5 +310,23 @@ test("category menus support keyboard selection and resetting the filter", async
     await menu.click();
     await page.getByRole("option", { name: "All categories" }).click();
     await expect(menu).toHaveText("All categories");
+  }
+});
+test("terminal help uses the available width", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/terminal");
+    const input = page.getByRole("textbox", { name: "Terminal command" });
+    await input.fill("help");
+    await input.press("Enter");
+    const header = (
+      await page.locator(".shell [role=status]").innerText()
+    ).split("\n")[0];
+    expect(header.match(/DESCRIPTION/g)?.length).toBe(width === 390 ? 1 : 2);
+    await expect(
+      page.getByRole("button", { name: "Run command" }),
+    ).toBeDisabled();
+    await input.press("ArrowUp");
+    await expect(input).toHaveValue("help");
   }
 });
