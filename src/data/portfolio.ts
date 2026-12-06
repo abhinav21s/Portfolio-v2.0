@@ -190,38 +190,133 @@ export const projects: Project[] = [
   },
   {
     id: "proj-005",
-    title: "Non-Custodial Web Wallet",
-    tagline: "Client-Side Ethereum Wallet",
+    title: "Rev",
+    tagline: "Git-Inspired Version Control System",
     description:
-      "A secure, non-custodial Ethereum wallet where the browser generates and encrypts the seed phrase. Private keys never leave the client side while supporting email-based login and multi-account derivation.",
+      "A lightweight version control system written in Rust, inspired by Git. Designed to implement core version control functionality from scratch, including content-addressable storage, file tracking, staging, commits, branching, and repository history management.",
     features: [
-      "Client-side seed phrase generation",
-      "Encrypted local key storage",
-      "Email-based login flow",
-      "HD wallet account derivation",
-      "Non-custodial security model",
+      "Content-addressable object storage",
+      "File tracking and staging area management",
+      "Blob, tree, and commit object architecture",
+      "SHA-1 hashing and Zlib compression",
+      "Branch creation and switching",
+      "Commit history and file difference tracking",
+      "Object deduplication for efficient storage",
+      "Command-line interface for repository management",
     ],
     techStack: [
-      "React",
-      "Node.js",
-      "Express",
-      "MongoDB",
-      "Ethers.js",
-      "BIP-39",
+      "Rust",
+      "Clap",
+      "Serde",
+      "SHA-1",
+      "Flate2",
+      "Rayon",
+      "Criterion",
     ],
     challenges:
-      "Implementing secure client-side seed generation and encryption while maintaining usability through email login and enabling HD wallet account derivation without compromising security.",
+      "Designing a reliable object storage architecture, implementing efficient file hashing and compression, maintaining repository consistency, and handling branch switching without relying on existing Git implementations.",
     results:
-      "Created a MetaMask-like non-custodial wallet experience with encrypted seed storage and multi-account support.",
-    links: {
-      github: "https://github.com/abhinav21s/web-wallet",
-    },
-    category: "Blockchain & Web3",
-    status: "Functional Prototype",
+      "Designed a Git-inspired version control system focused on efficient storage, filesystem operations, data integrity, and understanding the internal mechanisms of version control.",
+    links: { github: "https://github.com/abhinav21s/rev", },
+    category: "Systems Programming",
+    status: "In Development",
+  },
+  {
+    id: "proj-006",
+    title: "NexusMQ",
+    tagline: "High-Performance Asynchronous Message Broker",
+    description:
+      "A lightweight asynchronous message broker built in Rust, designed for efficient real-time communication between distributed applications. Implements topic-based publish-subscribe messaging over TCP, concurrent client handling, and bounded message queues to prevent uncontrolled memory growth.",
+    features: [
+      "Topic-based publish-subscribe messaging",
+      "Asynchronous TCP client connections",
+      "Concurrent message routing and delivery",
+      "Bounded subscriber queues",
+      "Slow subscriber and backpressure handling",
+      "Memory-efficient message management",
+      "Command-line interface for broker interaction",
+      "Throughput and latency benchmarking",
+      "Automated testing for broker functionality",
+    ],
+    techStack: [
+      "Rust",
+      "Tokio",
+      "TCP/IP",
+      "Bytes",
+      "Clap",
+      "Criterion",
+      "Linux",
+    ],
+    challenges:
+      "Designing an efficient concurrent message routing architecture, managing multiple asynchronous TCP connections, handling slow subscribers, preventing unbounded memory growth, and optimizing message throughput and latency.",
+    results:
+      "Developed a functional asynchronous message broker capable of handling concurrent publishers and subscribers, with bounded message queues, automated tests, and performance benchmarking.",
+    links: { github: "https://github.com/abhinav21s/NexusMQ" },
+    category: "Systems Programming",
+    status: "In Development",
   },
 ];
 
 export const skillGroups: SkillGroup[] = [
+  {
+    title: "Rust & Systems",
+    items: [
+      {
+        name: "Rust",
+        description: "Systems programming with structs, enums, traits and generics.",
+      },
+      {
+        name: "Ownership & Lifetimes",
+        description: "Memory safety through borrowing, references and lifetimes.",
+      },
+      {
+        name: "Error Handling & Serde",
+        description: "Result and Option patterns with structured JSON serialization.",
+      },
+      {
+        name: "TCP/IP Networking",
+        description: "Socket communication between clients and servers.",
+      },
+      {
+        name: "Filesystem Internals",
+        description: "Content addressed storage, hashing and compression.",
+      },
+      {
+        name: "Linux (WSL)",
+        description: "Command line workflow and OS fundamentals for systems work.",
+      },
+      {
+        name: "Tauri",
+        description: "Cross platform desktop apps with a Rust backend.",
+      },
+    ],
+    note: "Built NexusMQ, Rev and EventTrace in Rust",
+  },
+  {
+    title: "Concurrency & Performance",
+    items: [
+      {
+        name: "Tokio & Async/Await",
+        description: "Async runtime for tasks, channels and network services.",
+      },
+      {
+        name: "Multithreading",
+        description: "Threads with Arc, Mutex, RwLock and channels.",
+      },
+      {
+        name: "Rayon",
+        description: "Data parallel processing across CPU cores.",
+      },
+      {
+        name: "Message Brokers",
+        description: "Publish subscribe routing with bounded queues and backpressure.",
+      },
+      {
+        name: "Criterion Benchmarking",
+        description: "Throughput and latency measurement for performance tuning.",
+      },
+    ],
+  },
   {
     title: "Backend",
     items: [
@@ -234,7 +329,11 @@ export const skillGroups: SkillGroup[] = [
         description: "Routing and middleware for HTTP APIs.",
       },
       {
-        name: "PostgreSQL",
+        name: "REST APIs",
+        description: "HTTP interfaces between clients and services.",
+      },
+      {
+        name: "PostgreSQL & MySQL",
         description: "Relational data storage and SQL queries.",
       },
       {
@@ -242,34 +341,33 @@ export const skillGroups: SkillGroup[] = [
         description: "Document-oriented application storage.",
       },
       {
-        name: "MySQL",
-        description: "Relational storage for structured application data.",
-      },
-      {
-        name: "REST APIs",
-        description: "HTTP interfaces between clients and services.",
-      },
-      {
-        name: "JWT Authentication",
-        description: "Token-based authentication for application sessions.",
-      },
-      {
         name: "Supabase",
         description: "Hosted database and backend services.",
       },
       {
         name: "Caching & Indexing",
-        description: "Query optimization and efficient data retrieval.",
+        description: "Redis caching and query optimization for faster responses.",
+      },
+      {
+        name: "JWT Auth & RBAC",
+        description: "Token based sessions with role based access control.",
       },
     ],
   },
   {
     title: "Frontend",
     items: [
-      { name: "React", description: "Component-based application interfaces." },
       {
-        name: "JavaScript",
-        description: "Client and server application logic.",
+        name: "React",
+        description: "Component-based application interfaces.",
+      },
+      {
+        name: "TypeScript & JavaScript",
+        description: "Typed and untyped application logic for client and server.",
+      },
+      {
+        name: "Next.js",
+        description: "Full stack React framework with server rendering and API routes.",
       },
       {
         name: "Tailwind CSS",
@@ -277,29 +375,24 @@ export const skillGroups: SkillGroup[] = [
       },
       {
         name: "HTML5 & CSS3",
-        description: "Semantic page structure and stylesheet design.",
-      },
-      {
-        name: "Responsive Design",
-        description: "Layouts that adapt to screen size and input.",
+        description: "Semantic page structure and responsive stylesheet design.",
       },
     ],
   },
   {
     title: "Blockchain & Web3",
     items: [
-      { name: "Smart Contracts", description: "On-chain application logic." },
       {
         name: "Solidity",
         description: "Contract development for EVM networks.",
       },
       {
-        name: "Solana Concepts",
-        description: "Solana accounts, programs and transactions.",
+        name: "Smart Contracts",
+        description: "On-chain application logic and token creation.",
       },
       {
-        name: "Token Creation",
-        description: "Issuing and managing digital tokens.",
+        name: "Solana Concepts",
+        description: "Solana accounts, programs and transactions.",
       },
       {
         name: "Web3.js",
@@ -319,20 +412,22 @@ export const skillGroups: SkillGroup[] = [
         name: "Git & GitHub",
         description: "Version control and repository collaboration.",
       },
-      { name: "Postman", description: "API request development and testing." },
       {
         name: "Docker",
         description: "Containerized development and deployment.",
       },
       {
+        name: "Postman",
+        description: "API request development and testing.",
+      },
+      {
+        name: "Jest",
+        description: "Automated unit and integration testing.",
+      },
+      {
         name: "Vercel, Render, Hostinger",
         description: "Hosting and deployment for web applications.",
       },
-      {
-        name: "Linux (WSL)",
-        description: "Linux development environment on Windows.",
-      },
-      { name: "VS Code", description: "Code editing and local development." },
     ],
   },
 ];

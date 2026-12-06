@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
   Box,
   Check,
   ExternalLink,
-  File,
-  Folder,
   FolderOpen,
   MapPin,
   RotateCw,
@@ -22,6 +20,7 @@ import {
   projects,
   skillGroups,
 } from "../data/portfolio";
+import { SystemSelect } from "./SystemSelect";
 import type { Project } from "../data/types";
 import { useOS, type NavigateApp } from "./model";
 
@@ -147,16 +146,15 @@ function Filters({
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      <select
-        aria-label="Category"
+      <SystemSelect
+        label="Category"
         value={category}
-        onChange={(e) => setCategory(e.target.value)}
-      >
-        <option value="">All categories</option>
-        {categories.map((c) => (
-          <option key={c}>{c}</option>
-        ))}
-      </select>
+        onChange={setCategory}
+        options={[
+          { value: "", label: "All categories" },
+          ...categories.map((c) => ({ value: c, label: c })),
+        ]}
+      />
     </div>
   );
 }
@@ -296,137 +294,89 @@ export function Projects({ id, open }: { id?: string; open: NavigateApp }) {
     </article>
   );
 }
-interface Repo {
-  description: string;
-  language: string;
-  files: { name: string; type: string; html_url: string }[];
+const RepositoryView = lazy(() => import("./RepositoryView"));
+
+function RepositoryLink({ url }: { url: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer">
+      Open on GitHub <ExternalLink size={14} />
+    </a>
+  );
 }
 function Preview({ p }: { p: Project }) {
-  const [mode, setMode] = useState(p.links.demo ? "website" : "repository"),
-    [revision, setRevision] = useState(0),
-    [repo, setRepository] = useState<Repo | null>(null),
-    [error, setError] = useState(false),
-    [frameReady, setFrameReady] = useState(false);
-  const url = mode === "website" ? p.links.demo : p.links.github;
+  const { demo, github } = p.links;
+  const [view, setView] = useState(demo ? "live" : "github");
+  const [revision, setRevision] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   useEffect(() => {
-    if (mode !== "repository" || !url) return;
-    const abort = new AbortController();
-    const timer = window.setTimeout(() => {
-      abort.abort();
-      setError(true);
-    }, 15000);
-    const fetchJson = async (path: string) => {
-      const r = await fetch(
-        "https://api.github.com/repos" +
-          new URL(url).pathname.replace(/\/$/, "") +
-          path,
-        { signal: abort.signal },
-      );
-      if (!r.ok) throw Error();
-      return r.json();
-    };
-    Promise.all([fetchJson(""), fetchJson("/contents")])
-      .then(([meta, files]) => {
-        if (!abort.signal.aborted)
-          setRepository({
-            description: meta.description,
-            language: meta.language,
-            files,
-          });
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setError(true);
-      })
-      .finally(() => clearTimeout(timer));
-    return () => {
-      clearTimeout(timer);
-      abort.abort();
-    };
-  }, [mode, revision, url]);
-  useEffect(() => {
-    if (mode !== "website" || frameReady) return;
-    const timer = window.setTimeout(() => setError(true), 15000);
+    if (view !== "live" || !demo || status !== "loading") return;
+    const timer = window.setTimeout(() => setStatus("error"), 15000);
     return () => window.clearTimeout(timer);
-  }, [mode, frameReady, revision]);
-  if (!url) return null;
-  function reset() {
-    setFrameReady(false);
-    setError(false);
-    setRepository(null);
-    setRevision((n) => n + 1);
-  }
+  }, [view, demo, revision, status]);
+  if (!demo && !github) return null;
   return (
     <section className="preview" aria-label="Project preview">
       <div className="preview-controls">
         <div className="switches">
-          {p.links.demo && (
+          {demo && (
             <button
-              aria-pressed={mode === "website"}
+              aria-pressed={view === "live"}
               onClick={() => {
-                setMode("website");
-                reset();
+                if (view !== "live") setStatus("loading");
+                setView("live");
               }}
             >
               Live website
             </button>
           )}
-          {p.links.github && (
+          {github && (
             <button
-              aria-pressed={mode === "repository"}
-              onClick={() => {
-                setMode("repository");
-                reset();
-              }}
+              aria-pressed={view === "github"}
+              onClick={() => setView("github")}
             >
               GitHub
             </button>
           )}
         </div>
-        <button onClick={reset} aria-label="Refresh preview">
+        <button
+          aria-label="Refresh preview"
+          onClick={() => {
+            setStatus("loading");
+            setRevision((n) => n + 1);
+          }}
+        >
           <RotateCw size={15} />
         </button>
-        <a href={url} target="_blank" rel="noopener noreferrer">
-          Open {mode === "website" ? "website" : "repository"}{" "}
-          <ExternalLink size={14} />
-        </a>
+        {github && <RepositoryLink url={github} />}
+        {demo && (
+          <a href={demo} target="_blank" rel="noopener noreferrer">
+            Open website <ExternalLink size={14} />
+          </a>
+        )}
       </div>
-      <small className="address">{url}</small>
+      <small className="address">{view === "github" ? github : demo}</small>
       <div className="preview-content">
-        {mode === "website" && !error ? (
+        {view === "github" && github ? (
+          <Suspense fallback={<p role="status">Opening repository…</p>}>
+            <RepositoryView key={revision} url={github} />
+          </Suspense>
+        ) : status === "error" ? (
+          <p>Preview unavailable.</p>
+        ) : (
           <>
-            {!frameReady && <p role="status">Loading website…</p>}
+            {status === "loading" && <p role="status">Loading website…</p>}
             <iframe
-              onLoad={() => setFrameReady(true)}
               key={revision}
               title={p.title + " live preview"}
-              src={url}
+              src={demo}
               sandbox="allow-scripts allow-forms allow-same-origin"
               referrerPolicy="no-referrer"
-              onError={() => setError(true)}
+              onLoad={() => setStatus("ready")}
+              onError={() => setStatus("error")}
             />
           </>
-        ) : error ? (
-          <p>Preview unavailable.</p>
-        ) : repo ? (
-          <>
-            <h3>{new URL(url).pathname.slice(1)}</h3>
-            <p>{repo.description}</p>
-            <small>{repo.language}</small>
-            {repo.files.map((f) => (
-              <a
-                className="repo-file"
-                key={f.name}
-                href={f.html_url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {f.type === "dir" ? <Folder size={14} /> : <File size={14} />}{" "}
-                {f.name}
-              </a>
-            ))}
-          </>
-        ) : (
-          <p role="status">Loading repository…</p>
         )}
       </div>
     </section>
@@ -565,20 +515,21 @@ export function Settings() {
     <article className="page">
       <h2>Environment settings</h2>
       <h3>Appearance</h3>
-      <label className="setting">
+      <div className="setting">
         Theme
-        <select
+        <SystemSelect
+          label="Theme"
           value={prefs.theme}
-          onChange={(e) => {
-            setPref("theme", e.target.value);
+          options={["dark", "light", "system"].map((value) => ({
+            value,
+            label: value[0].toUpperCase() + value.slice(1),
+          }))}
+          onChange={(value) => {
+            setPref("theme", value);
             message("Theme updated");
           }}
-        >
-          {["dark", "light", "system"].map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
       <h3>Wallpaper</h3>
       <div className="wallchoices">
         {["ember", "tundra", "lunar"].map((w) => (

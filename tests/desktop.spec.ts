@@ -1,6 +1,41 @@
 import { test, expect } from "@playwright/test";
 import { projects, contacts, experience, profile } from "../src/data/portfolio";
 
+async function mockRepository(
+  page: import("@playwright/test").Page,
+  url: string,
+) {
+  const repo = new URL(url).pathname;
+  const api = "https://api.github.com/repos" + repo;
+  function file(path: string, text: string) {
+    return {
+      name: path.split("/").pop(),
+      path,
+      type: "file",
+      html_url: url + "/blob/main/" + path,
+      encoding: "base64",
+      content: Buffer.from(text).toString("base64"),
+    };
+  }
+  const source = file("src/main.ts", "export const version = 1;");
+  await page.route(api + "**", (route) => {
+    const path = route.request().url().slice(api.length);
+    const responses: Record<string, unknown> = {
+      "": {
+        full_name: repo.slice(1),
+        default_branch: "main",
+        stargazers_count: 1,
+        language: "TypeScript",
+      },
+      "/readme": file("README.md", "# Project guide\n\nGetting started."),
+      "/contents": [{ name: "src", path: "src", type: "dir" }],
+      "/contents/src": [source],
+      "/contents/src/main.ts": source,
+    };
+    return route.fulfill({ json: responses[path] });
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   for (const project of projects) {
     if (project.links.demo) {
@@ -18,7 +53,7 @@ test("power lifecycle, project navigation and session restore", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", {name: /Power on/})).toBeVisible();
+  await expect(page.getByRole("button", { name: /Power on/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: /Guest.*unlock/i }).click();
   await page
@@ -48,7 +83,9 @@ test("power lifecycle, project navigation and session restore", async ({
   await explorer.getByRole("button", { name: /Restore/ }).click();
   await page.getByRole("button", { name: "Power menu", exact: true }).click();
   await page.getByRole("button", { name: "Lock", exact: true }).click();
-  await expect(page.getByRole("button", {name: /Guest.*unlock/i})).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Guest.*unlock/i }),
+  ).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(
     explorer.getByRole("heading", { name: project.title }),
@@ -110,9 +147,8 @@ test("mobile contacts, preferences and direct links", async ({ page }) => {
   );
   await page.keyboard.press("Escape");
   await page.goto("/settings");
-  await page
-    .getByRole("combobox", { name: "Theme", exact: true })
-    .selectOption("light");
+  await page.getByRole("combobox", { name: "Theme", exact: true }).click();
+  await page.getByRole("option", { name: "Light", exact: true }).click();
   await page.getByRole("button", { name: "tundra", exact: true }).click();
   await page.reload();
   await expect(page.locator(".system")).toHaveClass(/light/);
@@ -122,21 +158,16 @@ test("mobile contacts, preferences and direct links", async ({ page }) => {
   ).toBeInViewport();
 });
 
-test("project opens full screen with a live preview and recovers from an unavailable repository", async ({
+test("project opens full screen with a live preview and opens the full GitHub page", async ({
   page,
 }) => {
   const project = projects.find((p) => p.links.github && p.links.demo)!;
-  let requests = 0;
-  let available = false;
-  await page.route("https://api.github.com/repos/**", (route) => {
-    requests++;
-    return route.fulfill({
-      status: available ? 200 : 503,
-      json: route.request().url().endsWith("/contents")
-        ? [{ name: "README.md", type: "file", html_url: project.links.github }]
-        : { description: project.description, language: "JavaScript" },
-    });
-  });
+  await page.context().route(project.links.github!, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<h1>GitHub repository</h1>",
+    }),
+  );
   await page.goto("/projects/" + project.id);
   await expect(
     page
@@ -144,31 +175,44 @@ test("project opens full screen with a live preview and recovers from an unavail
       .getByRole("heading", { name: "Live project fixture" }),
   ).toBeVisible();
   const viewport = page.viewportSize()!;
-  await expect.poll(() => page.locator(".window.active").boundingBox()).toEqual({
-    x: 0,
-    y: 0,
-    width: viewport.width,
-    height: viewport.height,
-  });
+  await expect
+    .poll(() => page.locator(".window.active").boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      width: viewport.width,
+      height: viewport.height,
+    });
   const details = await page.locator(".project-info").boundingBox();
   expect(details!.width / viewport.width).toBeCloseTo(0.3, 2);
-  expect(requests).toBe(0);
   const [popup] = await Promise.all([
     page.waitForEvent("popup"),
     page.getByRole("link", { name: "Open website" }).click(),
   ]);
   expect(new URL(popup.url()).origin).toBe(new URL(project.links.demo!).origin);
   await popup.close();
-  await page.getByRole("button", { name: "GitHub" }).click();
+  await mockRepository(page, project.links.github!);
+  await page.getByRole("button", { name: "GitHub", exact: true }).click();
+  const reader = page.getByRole("article", { name: "GitHub repository" });
   await expect(
-    page.getByText("Preview unavailable.", { exact: true }),
+    reader.getByRole("heading", { name: "Project guide" }),
   ).toBeVisible();
+  await reader.getByRole("button", { name: "Files", exact: true }).click();
+  await reader.getByRole("button", { name: "src", exact: true }).click();
+  await reader.getByRole("button", { name: "main.ts", exact: true }).click();
+  await expect(reader.locator("pre")).toHaveText("export const version = 1;");
+  const [repoTab] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("link", { name: "Open on GitHub" }).click(),
+  ]);
+  await expect(repoTab).toHaveURL(project.links.github!);
+  await repoTab.close();
+  await page.getByRole("button", { name: "Live website" }).click();
   await expect(
-    page.getByRole("link", { name: "Open repository" }),
-  ).toHaveAttribute("href", project.links.github!);
-  available = true;
-  await page.getByRole("button", { name: "Refresh preview" }).click();
-  await expect(page.getByRole("link", { name: "README.md" })).toBeVisible();
+    page
+      .frameLocator("iframe")
+      .getByRole("heading", { name: "Live project fixture" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "All projects", exact: true }).click();
   await page.goBack();
   await expect(
@@ -192,38 +236,68 @@ test("standby and desktop layout render within the viewport", async ({
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
-test("repository-only project opens automatically on mobile", async ({
+test("repository-only project links to its full GitHub page on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const project = projects.find((p) => !p.links.demo && p.links.github)!;
-  await page.route("https://api.github.com/repos/**", (route) =>
-    route.fulfill({
-      json: route.request().url().endsWith("/contents")
-        ? []
-        : { description: "Repository loaded", language: "TypeScript" },
-    }),
-  );
+  await mockRepository(page, project.links.github!);
   await page.goto("/projects/" + project.id);
-  await expect(page.getByText("Repository loaded")).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Open repository" }),
+    page.getByRole("heading", { name: "Project guide" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open on GitHub" }),
   ).toHaveAttribute("href", project.links.github!);
   await expect(page.locator(".sysbar")).toBeHidden();
-  const info = await page.locator(".project-info").boundingBox();
-  const preview = await page.locator(".preview").boundingBox();
-  expect(preview!.y).toBeGreaterThanOrEqual(info!.y + info!.height - 1);
+  const gap = await page.locator(".project-detail").evaluate((detail) => {
+    const info = detail.querySelector(".project-info")!.getBoundingClientRect();
+    const preview = detail.querySelector(".preview")!.getBoundingClientRect();
+    return preview.top - info.bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(-1);
 });
 
-test("manually maximizing a window fills the viewport and restores the desktop controls", async ({page}) => {
+test("manually maximizing a window fills the viewport and restores the desktop controls", async ({
+  page,
+}) => {
   await page.goto("/about");
   const frame = page.getByRole("region", { name: "System Info", exact: true });
   await frame.getByRole("button", { name: "Maximize System Info" }).click();
   await expect(page.locator(".sysbar")).toBeHidden();
   await expect(page.locator(".dock")).toBeHidden();
   const viewport = page.viewportSize()!;
-  await expect.poll(() => frame.boundingBox()).toEqual({x:0, y:0, width:viewport.width, height:viewport.height});
+  await expect
+    .poll(() => frame.boundingBox())
+    .toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
   await frame.getByRole("button", { name: "Restore System Info" }).click();
   await expect(page.locator(".sysbar")).toBeVisible();
   await expect(page.locator(".dock")).toBeVisible();
+});
+
+test("category menus support keyboard selection and resetting the filter", async ({
+  page,
+}) => {
+  for (const path of ["/skills", "/projects"]) {
+    await page.goto(path);
+    const menu = page
+      .getByRole("region", {
+        name: path === "/skills" ? "Package Manager" : "Project Explorer",
+        exact: true,
+      })
+      .getByRole("combobox", { name: "Category" });
+    await menu.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("option", { name: "All categories" }),
+    ).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(page.getByRole("option").last()).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(menu).not.toHaveText("All categories");
+    await menu.click();
+    await page.getByRole("option", { name: "All categories" }).click();
+    await expect(menu).toHaveText("All categories");
+  }
 });

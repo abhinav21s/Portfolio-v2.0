@@ -118,12 +118,12 @@ export function Startup({ now, enter }: { now: Date; enter: () => void }) {
         {phase === "power" ? (
           <>
             <div className="eyebrow">
-              <span className="dash" /> PERSONAL OPERATING SYSTEM
+              <span className="dash" /> SYSTEM STARTUP
             </div>
             <h1>
               ABHINAV<span>.SYS</span>
             </h1>
-            <p>{profile.name}’s engineering portfolio</p>
+            <p>Explore the system. Discover the engineer.</p>
             <button className="powerbtn" onClick={start}>
               <Power size={19} /> Power on{" "}
               <kbd>
